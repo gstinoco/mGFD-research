@@ -4,6 +4,17 @@ message: "If you use these benchmark scripts, lake contours, or results in acade
 type: dataset
 version: "0.13.0"
 date-released: "2026-12-06"
+doi: "10.5281/zenodo.24913187"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24913186"
+    description: "Zenodo concept DOI representing all versions of the mGFD multi-lake dataset"
+  - type: doi
+    value: "10.5281/zenodo.24913187"
+    description: "Zenodo archival snapshot for the mGFD v0.13.0 multi-lake dataset"
+  - type: doi
+    value: "10.5281/zenodo.15658571"
+    description: "Zenodo concept DOI for the mGFD Python software library"
 license: MIT
 repository-code: "https://github.com/gstinoco/mGFD-research"
 url: "https://github.com/gstinoco/mGFD"

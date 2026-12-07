@@ -6,7 +6,7 @@
 
 </div>
 
-The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD v0.13.0`.
+The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD v0.13.0`. The 20 raw shoreline contours are tracked in `data/`, while all 100 pre-generated clouds and Scale 2 visual assets are archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)) and restored via `python3 codes/download_data.py`.
 
 ## 1. Geographic Regions
 

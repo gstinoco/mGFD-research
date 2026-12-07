@@ -10,7 +10,7 @@
 
 **Experimental benchmarks, focused numerical studies, publication figures, and 20 real-world lake datasets (100 clouds) for mGFD v0.13.0.**
 
-[![mGFD Library](https://img.shields.io/badge/mGFD-Core%20Library-0284C7)](https://github.com/gstinoco/mGFD) [![PyPI](https://img.shields.io/pypi/v/mGFD?color=blue)](https://pypi.org/project/mGFD/) [![Methodology](https://img.shields.io/badge/Methodology-purple)](METHODOLOGY.md) [![Datasets](https://img.shields.io/badge/Datasets-blue)](DATASETS.md) [![Results](https://img.shields.io/badge/Results-purple)](RESULTS.md) [![Team](https://img.shields.io/badge/Research%20Team-blue)](#research-team) [![Partners](https://img.shields.io/badge/Industry%20Partners-0B1B3A)](#industry-partners-and-sponsorships)
+[![mGFD Library](https://img.shields.io/badge/mGFD-Core%20Library-0284C7)](https://github.com/gstinoco/mGFD) [![PyPI](https://img.shields.io/pypi/v/mGFD?color=blue)](https://pypi.org/project/mGFD/) [![Software DOI](https://img.shields.io/badge/Software%20DOI-10.5281%2Fzenodo.15658571-007ec6)](https://doi.org/10.5281/zenodo.15658571) [![Dataset DOI](https://img.shields.io/badge/Dataset%20DOI-10.5281%2Fzenodo.24913186-2E8B57)](https://doi.org/10.5281/zenodo.24913186) [![Methodology](https://img.shields.io/badge/Methodology-purple)](METHODOLOGY.md) [![Datasets](https://img.shields.io/badge/Datasets-blue)](DATASETS.md) [![Results](https://img.shields.io/badge/Results-purple)](RESULTS.md) [![Team](https://img.shields.io/badge/Research%20Team-blue)](#research-team) [![Partners](https://img.shields.io/badge/Industry%20Partners-0B1B3A)](#industry-partners-and-sponsorships)
 
 </div>
 
@@ -30,7 +30,7 @@ The laboratory documentation is organized into three technical documents. [Mathe
 
 ## Reproducible Workflow (`codes/`)
 
-The repository ships the 20 raw geographic lake boundary contours (`data/*/*_contours.csv`, 0.29 MB), the dataset catalog ([data/manifest.json](data/manifest.json)), all 7 structured metric tables (`results/metrics/`), and all 7 publication figures (`results/figures/`). Heavy generated artifacts (the 100 pre-generated point clouds and the 196 Scale 2 visual media and VTP assets) are excluded from Git history and distributed through the Zenodo archive (or regenerated deterministically from the bundled contours).
+The repository ships the 20 raw geographic lake boundary contours (`data/*/*_contours.csv`, 0.29 MB), the dataset catalog ([data/manifest.json](data/manifest.json)), all 7 structured metric tables (`results/metrics/`), and all 7 publication figures (`results/figures/`). Heavy generated artifacts (the 100 pre-generated point clouds and the 196 Scale 2 visual media and VTP assets) are excluded from Git history and archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186); v0.13.0 snapshot [10.5281/zenodo.24913187](https://doi.org/10.5281/zenodo.24913187)), or regenerated deterministically from the bundled contours.
 
 The pipeline is driven by [config.json](codes/config.json), five runnable scripts, and two shared helper modules ([problems.py](codes/problems.py) and [metrics.py](codes/metrics.py)):
 
@@ -38,11 +38,13 @@ The pipeline is driven by [config.json](codes/config.json), five runnable script
 # 0. Install mGFD v0.13.0 and benchmark dependencies
 pip install -r requirements.txt
 
-# 1a. Regenerate all 100 natural point clouds locally from the 20 bundled lake contours
-python3 codes/generate_datasets.py --workers 6
+# 1a. Download the 100 pre-generated lake clouds from Zenodo (verifies checksums automatically)
+python3 codes/download_data.py
+# Add --with-showcase to also fetch the 196 Scale 2 PNG/MP4/VTP files:
+# python3 codes/download_data.py --with-showcase
 
-# 1b. Or download the pre-generated Zenodo archives once published (verify SHA-256 automatically)
-python3 codes/download_data.py --zenodo-record <RECORD_ID>
+# 1b. Or regenerate all 100 natural point clouds locally from the 20 bundled lake contours
+python3 codes/generate_datasets.py --workers 6
 
 # 2. Run the 4 focused scientific studies (1,780 runs: kernels, Biharmonic S1-5, adaptivity, AMG S1-5)
 python3 codes/run_studies.py

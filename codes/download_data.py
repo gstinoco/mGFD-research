@@ -38,8 +38,9 @@ import urllib.request                                                           
 from pathlib import Path                                                                                                                # Cross-platform path handling.
 from typing import List                                                                                                                 # Static type annotations.
 
-_CODES_DIR    = Path(__file__).resolve().parent                                                                                         # codes/ directory.
-_RESEARCH_DIR = _CODES_DIR.parent                                                                                                       # Benchmarks repository root.
+_CODES_DIR            = Path(__file__).resolve().parent                                                                                 # codes/ directory.
+_RESEARCH_DIR         = _CODES_DIR.parent                                                                                               # Benchmarks repository root.
+DEFAULT_ZENODO_RECORD = "24913186"                                                                                                      # Zenodo concept record ID.
 
 
 def _file_digest(path: Path, algo: str) -> str:                                                                                         # Compute hex file digest.
@@ -125,8 +126,8 @@ def main() -> None:                                                             
     parser.add_argument(
         "--zenodo-record",
         type=str,
-        default=os.environ.get("MGFD_ZENODO_RECORD", ""),
-        help="Published Zenodo numeric record ID (or set MGFD_ZENODO_RECORD).",
+        default=os.environ.get("MGFD_ZENODO_RECORD", DEFAULT_ZENODO_RECORD),
+        help=f"Published Zenodo record ID (default: {DEFAULT_ZENODO_RECORD}, or set MGFD_ZENODO_RECORD).",
     )
     parser.add_argument("--with-showcase", action="store_true", help="Also download the Scale 2 showcase media archive.")               # Optional showcase toggle.
     parser.add_argument("--from-tar", type=Path, nargs="+", help="Extract one or more local .tar.gz archives.")                         # Local archive extraction path.

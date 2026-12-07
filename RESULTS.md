@@ -8,7 +8,7 @@
 
 This report summarizes the full experimental validation of `mGFD v0.13.0` on the **100 regenerated geographic point clouds** (20 real lakes $\times$ 5 uniform refinement scales) cataloged in [DATASETS.md](DATASETS.md). The suite comprises **7,270 numerical simulations** with zero execution errors: a primary benchmark of **5,490 runs** spanning 9 canonical PDE families across 20 lakes and Scales 1 through 5 (`4,500 CPU + 990 CUDA`), paired with **1,780 runs** across four targeted scientific studies on the five representative lakes (radial weight kernels, fourth-order Biharmonic operators across Scales 1 to 5, meshless $h$-adaptivity, and `NativeAMG` scalability across Scales 1 to 5).
 
-All raw metrics live in `results/metrics/`, all analytical figures and preview snapshots live in `results/figures/`, and the full 196-file Scale 2 visual archive (`results/showcase/`, PNG, MP4, and ParaView VTP files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) is distributed via Zenodo (or regenerated locally via `codes/run_benchmark.py`).
+All raw metrics live in `results/metrics/`, all analytical figures and preview snapshots live in `results/figures/`, and the full 196-file Scale 2 visual archive (`results/showcase/`, PNG, MP4, and ParaView VTP files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) is archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186); or regenerated locally via `codes/run_benchmark.py`).
 
 ## 1. Master 20-Lake $\times$ 5-Scale Benchmark (5,490 Runs)
 
@@ -141,7 +141,7 @@ On full-horizon Scale 5 runs across all 20 lakes (Figure 8), `CUDA NativeAMG` ou
 
 ## 3. Curated Visual Gallery (`results/showcase/` Archive)
 
-Scale 2 reference media (`o4_wendland_c4_amg`, 196 files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) are distributed in the Zenodo archive `mGFD-v0.13.0-showcase-media.tar.gz` (or regenerated locally via `codes/run_benchmark.py`). Each lake directory contains 3D perspective and top-view PNGs plus ParaView `.vtp` surfaces for the three stationary PDEs, and MP4 animations plus final-state PNG snapshots for all six transient PDEs.
+Scale 2 reference media (`o4_wendland_c4_amg`, 196 files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) are archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186), `mGFD-v0.13.0-showcase-media.tar.gz`) and can be fetched via `python3 codes/download_data.py --with-showcase` or regenerated locally via `codes/run_benchmark.py`. Each lake directory contains 3D perspective and top-view PNGs plus ParaView `.vtp` surfaces for the three stationary PDEs, and MP4 animations plus final-state PNG snapshots for all six transient PDEs.
 
 <div align="center">
   <img src="results/figures/preview_zirahuen_poisson_o4.png" alt="Zirahuen Poisson O(h^4)" width="440">
