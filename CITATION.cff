@@ -3,6 +3,7 @@ title: "mGFD Research Laboratory: Multi-Lake Datasets, Methodology, and PDE Benc
 message: "If you use these benchmark scripts, lake contours, or results in academic work, please cite this repository and the reference paper below."
 type: dataset
 version: "0.13.0"
+date-released: "2026-12-06"
 license: MIT
 repository-code: "https://github.com/gstinoco/mGFD-research"
 url: "https://github.com/gstinoco/mGFD"
@@ -23,14 +24,17 @@ authors:
     given-names: Gerardo
     email: gerardo.tinoco@umich.mx
     affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+    orcid: "https://orcid.org/0000-0003-3119-770X"
   - family-names: Domínguez-Mota
     given-names: Francisco Javier
     email: francisco.mota@umich.mx
     affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+    orcid: "https://orcid.org/0000-0001-6837-172X"
   - family-names: Guzmán-Torres
     given-names: José Alberto
     email: jose.alberto.guzman@umich.mx
     affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+    orcid: "https://orcid.org/0000-0002-9309-9390"
 preferred-citation:
   type: article
   title: "mGFD: A meshless generalized finite difference method"
