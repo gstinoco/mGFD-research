@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+title: "mGFD Research Laboratory: Multi-Lake Datasets, Methodology, and PDE Benchmarks"
+message: "If you use these benchmark scripts, lake contours, or results in academic work, please cite this repository and the reference paper below."
+type: dataset
+version: "0.13.0"
+license: MIT
+repository-code: "https://github.com/gstinoco/mGFD-research"
+url: "https://github.com/gstinoco/mGFD"
+abstract: >-
+  Reproducible benchmark suite for mGFD v0.13.0 covering 20 real-world
+  geographic lake geometries across 5 refinement scales (100 clouds, 418 to
+  46,229 nodes), 9 canonical PDE families on CPU and CUDA GPUs (5,490 runs),
+  and 4 focused numerical studies (1,780 runs).
+keywords:
+  - meshless methods
+  - generalized finite differences
+  - partial differential equations
+  - benchmarks
+  - point cloud datasets
+  - reproducibility
+authors:
+  - family-names: Tinoco-Guerrero
+    given-names: Gerardo
+    email: gerardo.tinoco@umich.mx
+    affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+  - family-names: Domínguez-Mota
+    given-names: Francisco Javier
+    email: francisco.mota@umich.mx
+    affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+  - family-names: Guzmán-Torres
+    given-names: José Alberto
+    email: jose.alberto.guzman@umich.mx
+    affiliation: Universidad Michoacana de San Nicolás de Hidalgo
+preferred-citation:
+  type: article
+  title: "mGFD: A meshless generalized finite difference method"
+  journal: "Computers & Mathematics with Applications"
+  volume: 195
+  start: 396
+  end: 418
+  year: 2025
+  publisher:
+    name: Elsevier
+  doi: "10.1016/j.camwa.2025.07.034"
+  authors:
+    - family-names: Tinoco-Guerrero
+      given-names: Gerardo
+    - family-names: Domínguez-Mota
+      given-names: Francisco Javier
+    - family-names: Guzmán-Torres
+      given-names: José Alberto
+    - family-names: Pedraza-Jiménez
+      given-names: Gabriela
+    - family-names: Tinoco-Ruiz
+      given-names: José Gerardo

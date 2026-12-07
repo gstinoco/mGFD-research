@@ -1,0 +1,1362 @@
+{
+  "generator_version": "0.13.0",
+  "method": "natural",
+  "total_lakes": 20,
+  "total_clouds": 100,
+  "showcase_lakes": [
+    "Zirahuen",
+    "Patzcuaro",
+    "Huron",
+    "Titicaca",
+    "Ness"
+  ],
+  "amg_scale5_lakes": [
+    "Zirahuen",
+    "Patzcuaro",
+    "Huron",
+    "Titicaca",
+    "Ness"
+  ],
+  "lakes": {
+    "Alchichica": {
+      "slug": "Alchichica",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.69924,
+      "holes": 0,
+      "aspect_ratio": 1.089,
+      "area_factor": 1.35,
+      "contour_csv": "data/Alchichica/Alchichica_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.0324,
+          "h_min": 0.009291,
+          "empirical_h": 0.024544,
+          "total_nodes": 832,
+          "interior_nodes": 551,
+          "boundary_nodes": 281,
+          "generation_secs": 1.17,
+          "cloud_csv": "data/Alchichica/1/Alchichica_cloud.csv",
+          "cloud_png": "data/Alchichica/1/Alchichica_cloud.png"
+        },
+        "2": {
+          "target_h": 0.02025,
+          "h_min": 0.009291,
+          "empirical_h": 0.018201,
+          "total_nodes": 1770,
+          "interior_nodes": 1489,
+          "boundary_nodes": 281,
+          "generation_secs": 1.98,
+          "cloud_csv": "data/Alchichica/2/Alchichica_cloud.csv",
+          "cloud_png": "data/Alchichica/2/Alchichica_cloud.png"
+        },
+        "3": {
+          "target_h": 0.01269,
+          "h_min": 0.006367,
+          "empirical_h": 0.012116,
+          "total_nodes": 4223,
+          "interior_nodes": 3932,
+          "boundary_nodes": 291,
+          "generation_secs": 4.34,
+          "cloud_csv": "data/Alchichica/3/Alchichica_cloud.csv",
+          "cloud_png": "data/Alchichica/3/Alchichica_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00783,
+          "h_min": 0.004645,
+          "empirical_h": 0.007466,
+          "total_nodes": 10958,
+          "interior_nodes": 10396,
+          "boundary_nodes": 562,
+          "generation_secs": 9.57,
+          "cloud_csv": "data/Alchichica/4/Alchichica_cloud.csv",
+          "cloud_png": "data/Alchichica/4/Alchichica_cloud.png"
+        },
+        "5": {
+          "target_h": 0.00378,
+          "h_min": 0.002393,
+          "empirical_h": 0.00364,
+          "total_nodes": 46229,
+          "interior_nodes": 45245,
+          "boundary_nodes": 984,
+          "generation_secs": 39.43,
+          "cloud_csv": "data/Alchichica/5/Alchichica_cloud.csv",
+          "cloud_png": "data/Alchichica/5/Alchichica_cloud.png"
+        }
+      }
+    },
+    "Baikal": {
+      "slug": "Baikal",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.08579,
+      "holes": 1,
+      "aspect_ratio": 3.75,
+      "area_factor": 0.55,
+      "contour_csv": "data/Baikal/Baikal_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.0132,
+          "h_min": 0.001737,
+          "empirical_h": 0.00957,
+          "total_nodes": 712,
+          "interior_nodes": 334,
+          "boundary_nodes": 378,
+          "generation_secs": 3.47,
+          "cloud_csv": "data/Baikal/1/Baikal_cloud.csv",
+          "cloud_png": "data/Baikal/1/Baikal_cloud.png"
+        },
+        "2": {
+          "target_h": 0.00825,
+          "h_min": 0.001737,
+          "empirical_h": 0.006949,
+          "total_nodes": 1505,
+          "interior_nodes": 978,
+          "boundary_nodes": 527,
+          "generation_secs": 8.11,
+          "cloud_csv": "data/Baikal/2/Baikal_cloud.csv",
+          "cloud_png": "data/Baikal/2/Baikal_cloud.png"
+        },
+        "3": {
+          "target_h": 0.00517,
+          "h_min": 0.001737,
+          "empirical_h": 0.004715,
+          "total_nodes": 3433,
+          "interior_nodes": 2698,
+          "boundary_nodes": 735,
+          "generation_secs": 18.84,
+          "cloud_csv": "data/Baikal/3/Baikal_cloud.csv",
+          "cloud_png": "data/Baikal/3/Baikal_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00319,
+          "h_min": 0.001627,
+          "empirical_h": 0.003018,
+          "total_nodes": 8427,
+          "interior_nodes": 7352,
+          "boundary_nodes": 1075,
+          "generation_secs": 49.78,
+          "cloud_csv": "data/Baikal/4/Baikal_cloud.csv",
+          "cloud_png": "data/Baikal/4/Baikal_cloud.png"
+        },
+        "5": {
+          "target_h": 0.00154,
+          "h_min": 0.000868,
+          "empirical_h": 0.001481,
+          "total_nodes": 34797,
+          "interior_nodes": 32751,
+          "boundary_nodes": 2046,
+          "generation_secs": 209.22,
+          "cloud_csv": "data/Baikal/5/Baikal_cloud.csv",
+          "cloud_png": "data/Baikal/5/Baikal_cloud.png"
+        }
+      }
+    },
+    "Balkhash": {
+      "slug": "Balkhash",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.10667,
+      "holes": 4,
+      "aspect_ratio": 1.98,
+      "area_factor": 0.5963,
+      "contour_csv": "data/Balkhash/Balkhash_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.014311,
+          "h_min": 0.000878,
+          "empirical_h": 0.009634,
+          "total_nodes": 844,
+          "interior_nodes": 345,
+          "boundary_nodes": 499,
+          "generation_secs": 2.94,
+          "cloud_csv": "data/Balkhash/1/Balkhash_cloud.csv",
+          "cloud_png": "data/Balkhash/1/Balkhash_cloud.png"
+        },
+        "2": {
+          "target_h": 0.008945,
+          "h_min": 0.00078,
+          "empirical_h": 0.007067,
+          "total_nodes": 1748,
+          "interior_nodes": 1005,
+          "boundary_nodes": 743,
+          "generation_secs": 6.93,
+          "cloud_csv": "data/Balkhash/2/Balkhash_cloud.csv",
+          "cloud_png": "data/Balkhash/2/Balkhash_cloud.png"
+        },
+        "3": {
+          "target_h": 0.005605,
+          "h_min": 0.00078,
+          "empirical_h": 0.004986,
+          "total_nodes": 3776,
+          "interior_nodes": 2776,
+          "boundary_nodes": 1000,
+          "generation_secs": 16.43,
+          "cloud_csv": "data/Balkhash/3/Balkhash_cloud.csv",
+          "cloud_png": "data/Balkhash/3/Balkhash_cloud.png"
+        },
+        "4": {
+          "target_h": 0.003459,
+          "h_min": 0.00078,
+          "empirical_h": 0.003236,
+          "total_nodes": 9122,
+          "interior_nodes": 7726,
+          "boundary_nodes": 1396,
+          "generation_secs": 43.28,
+          "cloud_csv": "data/Balkhash/4/Balkhash_cloud.csv",
+          "cloud_png": "data/Balkhash/4/Balkhash_cloud.png"
+        },
+        "5": {
+          "target_h": 0.00167,
+          "h_min": 0.00078,
+          "empirical_h": 0.001605,
+          "total_nodes": 36995,
+          "interior_nodes": 34435,
+          "boundary_nodes": 2560,
+          "generation_secs": 176.88,
+          "cloud_csv": "data/Balkhash/5/Balkhash_cloud.csv",
+          "cloud_png": "data/Balkhash/5/Balkhash_cloud.png"
+        }
+      }
+    },
+    "Caspio": {
+      "slug": "Caspio",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.28803,
+      "holes": 0,
+      "aspect_ratio": 1.8,
+      "area_factor": 0.9799,
+      "contour_csv": "data/Caspio/Caspio_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.023517,
+          "h_min": 0.003347,
+          "empirical_h": 0.018599,
+          "total_nodes": 679,
+          "interior_nodes": 399,
+          "boundary_nodes": 280,
+          "generation_secs": 1.42,
+          "cloud_csv": "data/Caspio/1/Caspio_cloud.csv",
+          "cloud_png": "data/Caspio/1/Caspio_cloud.png"
+        },
+        "2": {
+          "target_h": 0.014698,
+          "h_min": 0.002688,
+          "empirical_h": 0.012859,
+          "total_nodes": 1505,
+          "interior_nodes": 1118,
+          "boundary_nodes": 387,
+          "generation_secs": 2.87,
+          "cloud_csv": "data/Caspio/2/Caspio_cloud.csv",
+          "cloud_png": "data/Caspio/2/Caspio_cloud.png"
+        },
+        "3": {
+          "target_h": 0.009211,
+          "h_min": 0.002688,
+          "empirical_h": 0.008499,
+          "total_nodes": 3511,
+          "interior_nodes": 2940,
+          "boundary_nodes": 571,
+          "generation_secs": 6.35,
+          "cloud_csv": "data/Caspio/3/Caspio_cloud.csv",
+          "cloud_png": "data/Caspio/3/Caspio_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005683,
+          "h_min": 0.00181,
+          "empirical_h": 0.00541,
+          "total_nodes": 8762,
+          "interior_nodes": 7918,
+          "boundary_nodes": 844,
+          "generation_secs": 16.13,
+          "cloud_csv": "data/Caspio/4/Caspio_cloud.csv",
+          "cloud_png": "data/Caspio/4/Caspio_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002744,
+          "h_min": 0.001086,
+          "empirical_h": 0.002644,
+          "total_nodes": 36477,
+          "interior_nodes": 34912,
+          "boundary_nodes": 1565,
+          "generation_secs": 67.79,
+          "cloud_csv": "data/Caspio/5/Caspio_cloud.csv",
+          "cloud_png": "data/Caspio/5/Caspio_cloud.png"
+        }
+      }
+    },
+    "Catemaco": {
+      "slug": "Catemaco",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.54557,
+      "holes": 2,
+      "aspect_ratio": 1.191,
+      "area_factor": 1.3485,
+      "contour_csv": "data/Catemaco/Catemaco_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.032365,
+          "h_min": 0.001013,
+          "empirical_h": 0.021039,
+          "total_nodes": 790,
+          "interior_nodes": 403,
+          "boundary_nodes": 387,
+          "generation_secs": 1.04,
+          "cloud_csv": "data/Catemaco/1/Catemaco_cloud.csv",
+          "cloud_png": "data/Catemaco/1/Catemaco_cloud.png"
+        },
+        "2": {
+          "target_h": 0.020228,
+          "h_min": 0.001013,
+          "empirical_h": 0.016792,
+          "total_nodes": 1555,
+          "interior_nodes": 1135,
+          "boundary_nodes": 420,
+          "generation_secs": 1.81,
+          "cloud_csv": "data/Catemaco/2/Catemaco_cloud.csv",
+          "cloud_png": "data/Catemaco/2/Catemaco_cloud.png"
+        },
+        "3": {
+          "target_h": 0.012676,
+          "h_min": 0.001013,
+          "empirical_h": 0.011108,
+          "total_nodes": 3641,
+          "interior_nodes": 2963,
+          "boundary_nodes": 678,
+          "generation_secs": 3.76,
+          "cloud_csv": "data/Catemaco/3/Catemaco_cloud.csv",
+          "cloud_png": "data/Catemaco/3/Catemaco_cloud.png"
+        },
+        "4": {
+          "target_h": 0.007822,
+          "h_min": 0.001013,
+          "empirical_h": 0.007397,
+          "total_nodes": 8755,
+          "interior_nodes": 8026,
+          "boundary_nodes": 729,
+          "generation_secs": 9.15,
+          "cloud_csv": "data/Catemaco/4/Catemaco_cloud.csv",
+          "cloud_png": "data/Catemaco/4/Catemaco_cloud.png"
+        },
+        "5": {
+          "target_h": 0.003776,
+          "h_min": 0.000731,
+          "empirical_h": 0.003632,
+          "total_nodes": 36382,
+          "interior_nodes": 35054,
+          "boundary_nodes": 1328,
+          "generation_secs": 38.08,
+          "cloud_csv": "data/Catemaco/5/Catemaco_cloud.csv",
+          "cloud_png": "data/Catemaco/5/Catemaco_cloud.png"
+        }
+      }
+    },
+    "Chapala": {
+      "slug": "Chapala",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.18242,
+      "holes": 0,
+      "aspect_ratio": 3.027,
+      "area_factor": 0.7798,
+      "contour_csv": "data/Chapala/Chapala_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.018715,
+          "h_min": 0.005261,
+          "empirical_h": 0.014147,
+          "total_nodes": 690,
+          "interior_nodes": 409,
+          "boundary_nodes": 281,
+          "generation_secs": 1.94,
+          "cloud_csv": "data/Chapala/1/Chapala_cloud.csv",
+          "cloud_png": "data/Chapala/1/Chapala_cloud.png"
+        },
+        "2": {
+          "target_h": 0.011697,
+          "h_min": 0.005261,
+          "empirical_h": 0.010337,
+          "total_nodes": 1453,
+          "interior_nodes": 1105,
+          "boundary_nodes": 348,
+          "generation_secs": 4.11,
+          "cloud_csv": "data/Chapala/2/Chapala_cloud.csv",
+          "cloud_png": "data/Chapala/2/Chapala_cloud.png"
+        },
+        "3": {
+          "target_h": 0.00733,
+          "h_min": 0.003693,
+          "empirical_h": 0.006766,
+          "total_nodes": 3475,
+          "interior_nodes": 2967,
+          "boundary_nodes": 508,
+          "generation_secs": 9.85,
+          "cloud_csv": "data/Chapala/3/Chapala_cloud.csv",
+          "cloud_png": "data/Chapala/3/Chapala_cloud.png"
+        },
+        "4": {
+          "target_h": 0.004523,
+          "h_min": 0.00263,
+          "empirical_h": 0.004293,
+          "total_nodes": 8748,
+          "interior_nodes": 8000,
+          "boundary_nodes": 748,
+          "generation_secs": 26.16,
+          "cloud_csv": "data/Chapala/4/Chapala_cloud.csv",
+          "cloud_png": "data/Chapala/4/Chapala_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002183,
+          "h_min": 0.001246,
+          "empirical_h": 0.002101,
+          "total_nodes": 36451,
+          "interior_nodes": 35061,
+          "boundary_nodes": 1390,
+          "generation_secs": 105.09,
+          "cloud_csv": "data/Chapala/5/Chapala_cloud.csv",
+          "cloud_png": "data/Chapala/5/Chapala_cloud.png"
+        }
+      }
+    },
+    "Cuitzeo": {
+      "slug": "Cuitzeo",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.2089,
+      "holes": 1,
+      "aspect_ratio": 2.998,
+      "area_factor": 0.8345,
+      "contour_csv": "data/Cuitzeo/Cuitzeo_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.020027,
+          "h_min": 0.000664,
+          "empirical_h": 0.014408,
+          "total_nodes": 716,
+          "interior_nodes": 407,
+          "boundary_nodes": 309,
+          "generation_secs": 1.68,
+          "cloud_csv": "data/Cuitzeo/1/Cuitzeo_cloud.csv",
+          "cloud_png": "data/Cuitzeo/1/Cuitzeo_cloud.png"
+        },
+        "2": {
+          "target_h": 0.012517,
+          "h_min": 0.000664,
+          "empirical_h": 0.01074,
+          "total_nodes": 1489,
+          "interior_nodes": 1112,
+          "boundary_nodes": 377,
+          "generation_secs": 3.61,
+          "cloud_csv": "data/Cuitzeo/2/Cuitzeo_cloud.csv",
+          "cloud_png": "data/Cuitzeo/2/Cuitzeo_cloud.png"
+        },
+        "3": {
+          "target_h": 0.007844,
+          "h_min": 0.000664,
+          "empirical_h": 0.007191,
+          "total_nodes": 3501,
+          "interior_nodes": 2978,
+          "boundary_nodes": 523,
+          "generation_secs": 8.63,
+          "cloud_csv": "data/Cuitzeo/3/Cuitzeo_cloud.csv",
+          "cloud_png": "data/Cuitzeo/3/Cuitzeo_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00484,
+          "h_min": 0.000664,
+          "empirical_h": 0.004569,
+          "total_nodes": 8781,
+          "interior_nodes": 8000,
+          "boundary_nodes": 781,
+          "generation_secs": 22.99,
+          "cloud_csv": "data/Cuitzeo/4/Cuitzeo_cloud.csv",
+          "cloud_png": "data/Cuitzeo/4/Cuitzeo_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002337,
+          "h_min": 0.000664,
+          "empirical_h": 0.002244,
+          "total_nodes": 36485,
+          "interior_nodes": 35120,
+          "boundary_nodes": 1365,
+          "generation_secs": 92.79,
+          "cloud_csv": "data/Cuitzeo/5/Cuitzeo_cloud.csv",
+          "cloud_png": "data/Cuitzeo/5/Cuitzeo_cloud.png"
+        }
+      }
+    },
+    "Erie": {
+      "slug": "Erie",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.16482,
+      "holes": 1,
+      "aspect_ratio": 3.708,
+      "area_factor": 0.7412,
+      "contour_csv": "data/Erie/Erie_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.017789,
+          "h_min": 0.000751,
+          "empirical_h": 0.012537,
+          "total_nodes": 730,
+          "interior_nodes": 408,
+          "boundary_nodes": 322,
+          "generation_secs": 1.9,
+          "cloud_csv": "data/Erie/1/Erie_cloud.csv",
+          "cloud_png": "data/Erie/1/Erie_cloud.png"
+        },
+        "2": {
+          "target_h": 0.011118,
+          "h_min": 0.000727,
+          "empirical_h": 0.009338,
+          "total_nodes": 1529,
+          "interior_nodes": 1122,
+          "boundary_nodes": 407,
+          "generation_secs": 4.7,
+          "cloud_csv": "data/Erie/2/Erie_cloud.csv",
+          "cloud_png": "data/Erie/2/Erie_cloud.png"
+        },
+        "3": {
+          "target_h": 0.006967,
+          "h_min": 0.000727,
+          "empirical_h": 0.006366,
+          "total_nodes": 3512,
+          "interior_nodes": 2954,
+          "boundary_nodes": 558,
+          "generation_secs": 10.78,
+          "cloud_csv": "data/Erie/3/Erie_cloud.csv",
+          "cloud_png": "data/Erie/3/Erie_cloud.png"
+        },
+        "4": {
+          "target_h": 0.004299,
+          "h_min": 0.000727,
+          "empirical_h": 0.004058,
+          "total_nodes": 8773,
+          "interior_nodes": 7964,
+          "boundary_nodes": 809,
+          "generation_secs": 27.8,
+          "cloud_csv": "data/Erie/4/Erie_cloud.csv",
+          "cloud_png": "data/Erie/4/Erie_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002075,
+          "h_min": 0.000727,
+          "empirical_h": 0.001994,
+          "total_nodes": 36484,
+          "interior_nodes": 35065,
+          "boundary_nodes": 1419,
+          "generation_secs": 117.4,
+          "cloud_csv": "data/Erie/5/Erie_cloud.csv",
+          "cloud_png": "data/Erie/5/Erie_cloud.png"
+        }
+      }
+    },
+    "Huron": {
+      "slug": "Huron",
+      "showcase": true,
+      "amg_scale5": true,
+      "area": 0.39218,
+      "holes": 3,
+      "aspect_ratio": 1.103,
+      "area_factor": 1.1434,
+      "contour_csv": "data/Huron/Huron_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.027441,
+          "h_min": 0.001606,
+          "empirical_h": 0.018196,
+          "total_nodes": 835,
+          "interior_nodes": 370,
+          "boundary_nodes": 465,
+          "generation_secs": 1.42,
+          "cloud_csv": "data/Huron/1/Huron_cloud.csv",
+          "cloud_png": "data/Huron/1/Huron_cloud.png"
+        },
+        "2": {
+          "target_h": 0.01715,
+          "h_min": 0.001387,
+          "empirical_h": 0.013757,
+          "total_nodes": 1661,
+          "interior_nodes": 1062,
+          "boundary_nodes": 599,
+          "generation_secs": 2.72,
+          "cloud_csv": "data/Huron/2/Huron_cloud.csv",
+          "cloud_png": "data/Huron/2/Huron_cloud.png"
+        },
+        "3": {
+          "target_h": 0.010748,
+          "h_min": 0.001387,
+          "empirical_h": 0.00961,
+          "total_nodes": 3684,
+          "interior_nodes": 2869,
+          "boundary_nodes": 815,
+          "generation_secs": 5.38,
+          "cloud_csv": "data/Huron/3/Huron_cloud.csv",
+          "cloud_png": "data/Huron/3/Huron_cloud.png"
+        },
+        "4": {
+          "target_h": 0.006631,
+          "h_min": 0.001387,
+          "empirical_h": 0.006234,
+          "total_nodes": 8951,
+          "interior_nodes": 7825,
+          "boundary_nodes": 1126,
+          "generation_secs": 12.59,
+          "cloud_csv": "data/Huron/4/Huron_cloud.csv",
+          "cloud_png": "data/Huron/4/Huron_cloud.png"
+        },
+        "5": {
+          "target_h": 0.003201,
+          "h_min": 0.001202,
+          "empirical_h": 0.003071,
+          "total_nodes": 36859,
+          "interior_nodes": 34786,
+          "boundary_nodes": 2073,
+          "generation_secs": 51.68,
+          "cloud_csv": "data/Huron/5/Huron_cloud.csv",
+          "cloud_png": "data/Huron/5/Huron_cloud.png"
+        }
+      }
+    },
+    "Ladoga": {
+      "slug": "Ladoga",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.40652,
+      "holes": 3,
+      "aspect_ratio": 1.246,
+      "area_factor": 1.1641,
+      "contour_csv": "data/Ladoga/Ladoga_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.027938,
+          "h_min": 0.001352,
+          "empirical_h": 0.017559,
+          "total_nodes": 818,
+          "interior_nodes": 406,
+          "boundary_nodes": 412,
+          "generation_secs": 1.08,
+          "cloud_csv": "data/Ladoga/1/Ladoga_cloud.csv",
+          "cloud_png": "data/Ladoga/1/Ladoga_cloud.png"
+        },
+        "2": {
+          "target_h": 0.017461,
+          "h_min": 0.001273,
+          "empirical_h": 0.014126,
+          "total_nodes": 1568,
+          "interior_nodes": 1111,
+          "boundary_nodes": 457,
+          "generation_secs": 2.27,
+          "cloud_csv": "data/Ladoga/2/Ladoga_cloud.csv",
+          "cloud_png": "data/Ladoga/2/Ladoga_cloud.png"
+        },
+        "3": {
+          "target_h": 0.010942,
+          "h_min": 0.001269,
+          "empirical_h": 0.00951,
+          "total_nodes": 3665,
+          "interior_nodes": 2966,
+          "boundary_nodes": 699,
+          "generation_secs": 4.78,
+          "cloud_csv": "data/Ladoga/3/Ladoga_cloud.csv",
+          "cloud_png": "data/Ladoga/3/Ladoga_cloud.png"
+        },
+        "4": {
+          "target_h": 0.006752,
+          "h_min": 0.001269,
+          "empirical_h": 0.006355,
+          "total_nodes": 8779,
+          "interior_nodes": 8022,
+          "boundary_nodes": 757,
+          "generation_secs": 11.72,
+          "cloud_csv": "data/Ladoga/4/Ladoga_cloud.csv",
+          "cloud_png": "data/Ladoga/4/Ladoga_cloud.png"
+        },
+        "5": {
+          "target_h": 0.003259,
+          "h_min": 0.001269,
+          "empirical_h": 0.003135,
+          "total_nodes": 36422,
+          "interior_nodes": 35111,
+          "boundary_nodes": 1311,
+          "generation_secs": 47.29,
+          "cloud_csv": "data/Ladoga/5/Ladoga_cloud.csv",
+          "cloud_png": "data/Ladoga/5/Ladoga_cloud.png"
+        }
+      }
+    },
+    "Malawi": {
+      "slug": "Malawi",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.09491,
+      "holes": 0,
+      "aspect_ratio": 4.939,
+      "area_factor": 0.5625,
+      "contour_csv": "data/Malawi/Malawi_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.013499,
+          "h_min": 0.004277,
+          "empirical_h": 0.010562,
+          "total_nodes": 682,
+          "interior_nodes": 387,
+          "boundary_nodes": 295,
+          "generation_secs": 2.95,
+          "cloud_csv": "data/Malawi/1/Malawi_cloud.csv",
+          "cloud_png": "data/Malawi/1/Malawi_cloud.png"
+        },
+        "2": {
+          "target_h": 0.008437,
+          "h_min": 0.004227,
+          "empirical_h": 0.007389,
+          "total_nodes": 1507,
+          "interior_nodes": 1088,
+          "boundary_nodes": 419,
+          "generation_secs": 7.7,
+          "cloud_csv": "data/Malawi/2/Malawi_cloud.csv",
+          "cloud_png": "data/Malawi/2/Malawi_cloud.png"
+        },
+        "3": {
+          "target_h": 0.005287,
+          "h_min": 0.002678,
+          "empirical_h": 0.004856,
+          "total_nodes": 3549,
+          "interior_nodes": 2919,
+          "boundary_nodes": 630,
+          "generation_secs": 18.05,
+          "cloud_csv": "data/Malawi/3/Malawi_cloud.csv",
+          "cloud_png": "data/Malawi/3/Malawi_cloud.png"
+        },
+        "4": {
+          "target_h": 0.003262,
+          "h_min": 0.002073,
+          "empirical_h": 0.0031,
+          "total_nodes": 8832,
+          "interior_nodes": 7948,
+          "boundary_nodes": 884,
+          "generation_secs": 46.19,
+          "cloud_csv": "data/Malawi/4/Malawi_cloud.csv",
+          "cloud_png": "data/Malawi/4/Malawi_cloud.png"
+        },
+        "5": {
+          "target_h": 0.001575,
+          "h_min": 0.000927,
+          "empirical_h": 0.001516,
+          "total_nodes": 36585,
+          "interior_nodes": 34893,
+          "boundary_nodes": 1692,
+          "generation_secs": 199.19,
+          "cloud_csv": "data/Malawi/5/Malawi_cloud.csv",
+          "cloud_png": "data/Malawi/5/Malawi_cloud.png"
+        }
+      }
+    },
+    "Metztitlán": {
+      "slug": "Metztitlan",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.2587,
+      "holes": 0,
+      "aspect_ratio": 1.564,
+      "area_factor": 0.9286,
+      "contour_csv": "data/Metztitlán/Metztitlan_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.022287,
+          "h_min": 0.008004,
+          "empirical_h": 0.018241,
+          "total_nodes": 659,
+          "interior_nodes": 378,
+          "boundary_nodes": 281,
+          "generation_secs": 1.49,
+          "cloud_csv": "data/Metztitlán/1/Metztitlan_cloud.csv",
+          "cloud_png": "data/Metztitlán/1/Metztitlan_cloud.png"
+        },
+        "2": {
+          "target_h": 0.013929,
+          "h_min": 0.006979,
+          "empirical_h": 0.011744,
+          "total_nodes": 1564,
+          "interior_nodes": 1084,
+          "boundary_nodes": 480,
+          "generation_secs": 3.06,
+          "cloud_csv": "data/Metztitlán/2/Metztitlan_cloud.csv",
+          "cloud_png": "data/Metztitlán/2/Metztitlan_cloud.png"
+        },
+        "3": {
+          "target_h": 0.008729,
+          "h_min": 0.004441,
+          "empirical_h": 0.008184,
+          "total_nodes": 3464,
+          "interior_nodes": 2880,
+          "boundary_nodes": 584,
+          "generation_secs": 7.07,
+          "cloud_csv": "data/Metztitlán/3/Metztitlan_cloud.csv",
+          "cloud_png": "data/Metztitlán/3/Metztitlan_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005386,
+          "h_min": 0.003337,
+          "empirical_h": 0.005114,
+          "total_nodes": 8829,
+          "interior_nodes": 7937,
+          "boundary_nodes": 892,
+          "generation_secs": 17.66,
+          "cloud_csv": "data/Metztitlán/4/Metztitlan_cloud.csv",
+          "cloud_png": "data/Metztitlán/4/Metztitlan_cloud.png"
+        },
+        "5": {
+          "target_h": 0.0026,
+          "h_min": 0.001565,
+          "empirical_h": 0.002503,
+          "total_nodes": 36551,
+          "interior_nodes": 34805,
+          "boundary_nodes": 1746,
+          "generation_secs": 74.98,
+          "cloud_csv": "data/Metztitlán/5/Metztitlan_cloud.csv",
+          "cloud_png": "data/Metztitlán/5/Metztitlan_cloud.png"
+        }
+      }
+    },
+    "Ness": {
+      "slug": "Ness",
+      "showcase": true,
+      "amg_scale5": true,
+      "area": 0.04191,
+      "holes": 0,
+      "aspect_ratio": 6.327,
+      "area_factor": 0.55,
+      "contour_csv": "data/Ness/Ness_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.0132,
+          "h_min": 0.002031,
+          "empirical_h": 0.008598,
+          "total_nodes": 418,
+          "interior_nodes": 137,
+          "boundary_nodes": 281,
+          "generation_secs": 3.02,
+          "cloud_csv": "data/Ness/1/Ness_cloud.csv",
+          "cloud_png": "data/Ness/1/Ness_cloud.png"
+        },
+        "2": {
+          "target_h": 0.00825,
+          "h_min": 0.002031,
+          "empirical_h": 0.006664,
+          "total_nodes": 813,
+          "interior_nodes": 431,
+          "boundary_nodes": 382,
+          "generation_secs": 7.46,
+          "cloud_csv": "data/Ness/2/Ness_cloud.csv",
+          "cloud_png": "data/Ness/2/Ness_cloud.png"
+        },
+        "3": {
+          "target_h": 0.00517,
+          "h_min": 0.002031,
+          "empirical_h": 0.004551,
+          "total_nodes": 1801,
+          "interior_nodes": 1238,
+          "boundary_nodes": 563,
+          "generation_secs": 18.58,
+          "cloud_csv": "data/Ness/3/Ness_cloud.csv",
+          "cloud_png": "data/Ness/3/Ness_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00319,
+          "h_min": 0.001016,
+          "empirical_h": 0.002953,
+          "total_nodes": 4340,
+          "interior_nodes": 3502,
+          "boundary_nodes": 838,
+          "generation_secs": 48.52,
+          "cloud_csv": "data/Ness/4/Ness_cloud.csv",
+          "cloud_png": "data/Ness/4/Ness_cloud.png"
+        },
+        "5": {
+          "target_h": 0.00154,
+          "h_min": 0.000677,
+          "empirical_h": 0.001474,
+          "total_nodes": 17287,
+          "interior_nodes": 15743,
+          "boundary_nodes": 1544,
+          "generation_secs": 202.38,
+          "cloud_csv": "data/Ness/5/Ness_cloud.csv",
+          "cloud_png": "data/Ness/5/Ness_cloud.png"
+        }
+      }
+    },
+    "Patzcuaro": {
+      "slug": "Patzcuaro",
+      "showcase": true,
+      "amg_scale5": true,
+      "area": 0.28409,
+      "holes": 4,
+      "aspect_ratio": 1.092,
+      "area_factor": 0.9731,
+      "contour_csv": "data/Patzcuaro/Patzcuaro_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.023355,
+          "h_min": 0.001276,
+          "empirical_h": 0.014907,
+          "total_nodes": 841,
+          "interior_nodes": 378,
+          "boundary_nodes": 463,
+          "generation_secs": 1.35,
+          "cloud_csv": "data/Patzcuaro/1/Patzcuaro_cloud.csv",
+          "cloud_png": "data/Patzcuaro/1/Patzcuaro_cloud.png"
+        },
+        "2": {
+          "target_h": 0.014597,
+          "h_min": 0.001146,
+          "empirical_h": 0.011079,
+          "total_nodes": 1694,
+          "interior_nodes": 1057,
+          "boundary_nodes": 637,
+          "generation_secs": 2.78,
+          "cloud_csv": "data/Patzcuaro/2/Patzcuaro_cloud.csv",
+          "cloud_png": "data/Patzcuaro/2/Patzcuaro_cloud.png"
+        },
+        "3": {
+          "target_h": 0.009147,
+          "h_min": 0.001146,
+          "empirical_h": 0.008039,
+          "total_nodes": 3701,
+          "interior_nodes": 2888,
+          "boundary_nodes": 813,
+          "generation_secs": 6.47,
+          "cloud_csv": "data/Patzcuaro/3/Patzcuaro_cloud.csv",
+          "cloud_png": "data/Patzcuaro/3/Patzcuaro_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005644,
+          "h_min": 0.001146,
+          "empirical_h": 0.00526,
+          "total_nodes": 8993,
+          "interior_nodes": 7906,
+          "boundary_nodes": 1087,
+          "generation_secs": 16.64,
+          "cloud_csv": "data/Patzcuaro/4/Patzcuaro_cloud.csv",
+          "cloud_png": "data/Patzcuaro/4/Patzcuaro_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002725,
+          "h_min": 0.001146,
+          "empirical_h": 0.002614,
+          "total_nodes": 36702,
+          "interior_nodes": 34844,
+          "boundary_nodes": 1858,
+          "generation_secs": 68.24,
+          "cloud_csv": "data/Patzcuaro/5/Patzcuaro_cloud.csv",
+          "cloud_png": "data/Patzcuaro/5/Patzcuaro_cloud.png"
+        }
+      }
+    },
+    "Poopo": {
+      "slug": "Poopo",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.28603,
+      "holes": 1,
+      "aspect_ratio": 1.843,
+      "area_factor": 0.9764,
+      "contour_csv": "data/Poopo/Poopo_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.023435,
+          "h_min": 0.002925,
+          "empirical_h": 0.016513,
+          "total_nodes": 760,
+          "interior_nodes": 408,
+          "boundary_nodes": 352,
+          "generation_secs": 1.32,
+          "cloud_csv": "data/Poopo/1/Poopo_cloud.csv",
+          "cloud_png": "data/Poopo/1/Poopo_cloud.png"
+        },
+        "2": {
+          "target_h": 0.014647,
+          "h_min": 0.002925,
+          "empirical_h": 0.012696,
+          "total_nodes": 1505,
+          "interior_nodes": 1120,
+          "boundary_nodes": 385,
+          "generation_secs": 2.83,
+          "cloud_csv": "data/Poopo/2/Poopo_cloud.csv",
+          "cloud_png": "data/Poopo/2/Poopo_cloud.png"
+        },
+        "3": {
+          "target_h": 0.009179,
+          "h_min": 0.002925,
+          "empirical_h": 0.008333,
+          "total_nodes": 3551,
+          "interior_nodes": 2923,
+          "boundary_nodes": 628,
+          "generation_secs": 6.35,
+          "cloud_csv": "data/Poopo/3/Poopo_cloud.csv",
+          "cloud_png": "data/Poopo/3/Poopo_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005663,
+          "h_min": 0.002925,
+          "empirical_h": 0.005365,
+          "total_nodes": 8803,
+          "interior_nodes": 8008,
+          "boundary_nodes": 795,
+          "generation_secs": 16.18,
+          "cloud_csv": "data/Poopo/4/Poopo_cloud.csv",
+          "cloud_png": "data/Poopo/4/Poopo_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002734,
+          "h_min": 0.001462,
+          "empirical_h": 0.002631,
+          "total_nodes": 36513,
+          "interior_nodes": 35010,
+          "boundary_nodes": 1503,
+          "generation_secs": 67.17,
+          "cloud_csv": "data/Poopo/5/Poopo_cloud.csv",
+          "cloud_png": "data/Poopo/5/Poopo_cloud.png"
+        }
+      }
+    },
+    "Santa Maria del Oro": {
+      "slug": "Santa_Maria_del_Oro",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.69115,
+      "holes": 0,
+      "aspect_ratio": 1.101,
+      "area_factor": 1.35,
+      "contour_csv": "data/Santa Maria del Oro/Santa_Maria_del_Oro_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.0324,
+          "h_min": 0.009178,
+          "empirical_h": 0.024558,
+          "total_nodes": 845,
+          "interior_nodes": 564,
+          "boundary_nodes": 281,
+          "generation_secs": 0.98,
+          "cloud_csv": "data/Santa Maria del Oro/1/Santa_Maria_del_Oro_cloud.csv",
+          "cloud_png": "data/Santa Maria del Oro/1/Santa_Maria_del_Oro_cloud.png"
+        },
+        "2": {
+          "target_h": 0.02025,
+          "h_min": 0.009178,
+          "empirical_h": 0.018373,
+          "total_nodes": 1760,
+          "interior_nodes": 1479,
+          "boundary_nodes": 281,
+          "generation_secs": 1.78,
+          "cloud_csv": "data/Santa Maria del Oro/2/Santa_Maria_del_Oro_cloud.csv",
+          "cloud_png": "data/Santa Maria del Oro/2/Santa_Maria_del_Oro_cloud.png"
+        },
+        "3": {
+          "target_h": 0.01269,
+          "h_min": 0.006369,
+          "empirical_h": 0.012099,
+          "total_nodes": 4187,
+          "interior_nodes": 3873,
+          "boundary_nodes": 314,
+          "generation_secs": 3.72,
+          "cloud_csv": "data/Santa Maria del Oro/3/Santa_Maria_del_Oro_cloud.csv",
+          "cloud_png": "data/Santa Maria del Oro/3/Santa_Maria_del_Oro_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00783,
+          "h_min": 0.004589,
+          "empirical_h": 0.007475,
+          "total_nodes": 10837,
+          "interior_nodes": 10275,
+          "boundary_nodes": 562,
+          "generation_secs": 9.27,
+          "cloud_csv": "data/Santa Maria del Oro/4/Santa_Maria_del_Oro_cloud.csv",
+          "cloud_png": "data/Santa Maria del Oro/4/Santa_Maria_del_Oro_cloud.png"
+        },
+        "5": {
+          "target_h": 0.00378,
+          "h_min": 0.002279,
+          "empirical_h": 0.003635,
+          "total_nodes": 45818,
+          "interior_nodes": 44712,
+          "boundary_nodes": 1106,
+          "generation_secs": 38.69,
+          "cloud_csv": "data/Santa Maria del Oro/5/Santa_Maria_del_Oro_cloud.csv",
+          "cloud_png": "data/Santa Maria del Oro/5/Santa_Maria_del_Oro_cloud.png"
+        }
+      }
+    },
+    "Titicaca": {
+      "slug": "Titicaca",
+      "showcase": true,
+      "amg_scale5": true,
+      "area": 0.26652,
+      "holes": 4,
+      "aspect_ratio": 2.185,
+      "area_factor": 0.9426,
+      "contour_csv": "data/Titicaca/Titicaca_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.022621,
+          "h_min": 0.000852,
+          "empirical_h": 0.014899,
+          "total_nodes": 818,
+          "interior_nodes": 365,
+          "boundary_nodes": 453,
+          "generation_secs": 1.42,
+          "cloud_csv": "data/Titicaca/1/Titicaca_cloud.csv",
+          "cloud_png": "data/Titicaca/1/Titicaca_cloud.png"
+        },
+        "2": {
+          "target_h": 0.014138,
+          "h_min": 0.00067,
+          "empirical_h": 0.010823,
+          "total_nodes": 1727,
+          "interior_nodes": 1045,
+          "boundary_nodes": 682,
+          "generation_secs": 2.99,
+          "cloud_csv": "data/Titicaca/2/Titicaca_cloud.csv",
+          "cloud_png": "data/Titicaca/2/Titicaca_cloud.png"
+        },
+        "3": {
+          "target_h": 0.00886,
+          "h_min": 0.00067,
+          "empirical_h": 0.007712,
+          "total_nodes": 3764,
+          "interior_nodes": 2849,
+          "boundary_nodes": 915,
+          "generation_secs": 6.79,
+          "cloud_csv": "data/Titicaca/3/Titicaca_cloud.csv",
+          "cloud_png": "data/Titicaca/3/Titicaca_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005467,
+          "h_min": 0.000572,
+          "empirical_h": 0.005063,
+          "total_nodes": 9115,
+          "interior_nodes": 7850,
+          "boundary_nodes": 1265,
+          "generation_secs": 17.55,
+          "cloud_csv": "data/Titicaca/4/Titicaca_cloud.csv",
+          "cloud_png": "data/Titicaca/4/Titicaca_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002639,
+          "h_min": 0.000572,
+          "empirical_h": 0.002529,
+          "total_nodes": 36871,
+          "interior_nodes": 34661,
+          "boundary_nodes": 2210,
+          "generation_secs": 72.06,
+          "cloud_csv": "data/Titicaca/5/Titicaca_cloud.csv",
+          "cloud_png": "data/Titicaca/5/Titicaca_cloud.png"
+        }
+      }
+    },
+    "Yuriria": {
+      "slug": "Yuriria",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.27385,
+      "holes": 1,
+      "aspect_ratio": 1.991,
+      "area_factor": 0.9554,
+      "contour_csv": "data/Yuriria/Yuriria_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.02293,
+          "h_min": 0.000984,
+          "empirical_h": 0.016372,
+          "total_nodes": 735,
+          "interior_nodes": 417,
+          "boundary_nodes": 318,
+          "generation_secs": 1.44,
+          "cloud_csv": "data/Yuriria/1/Yuriria_cloud.csv",
+          "cloud_png": "data/Yuriria/1/Yuriria_cloud.png"
+        },
+        "2": {
+          "target_h": 0.014331,
+          "h_min": 0.000875,
+          "empirical_h": 0.012393,
+          "total_nodes": 1479,
+          "interior_nodes": 1111,
+          "boundary_nodes": 368,
+          "generation_secs": 2.86,
+          "cloud_csv": "data/Yuriria/2/Yuriria_cloud.csv",
+          "cloud_png": "data/Yuriria/2/Yuriria_cloud.png"
+        },
+        "3": {
+          "target_h": 0.008981,
+          "h_min": 0.000875,
+          "empirical_h": 0.008076,
+          "total_nodes": 3554,
+          "interior_nodes": 2954,
+          "boundary_nodes": 600,
+          "generation_secs": 6.87,
+          "cloud_csv": "data/Yuriria/3/Yuriria_cloud.csv",
+          "cloud_png": "data/Yuriria/3/Yuriria_cloud.png"
+        },
+        "4": {
+          "target_h": 0.005542,
+          "h_min": 0.000875,
+          "empirical_h": 0.005224,
+          "total_nodes": 8788,
+          "interior_nodes": 8021,
+          "boundary_nodes": 767,
+          "generation_secs": 17.25,
+          "cloud_csv": "data/Yuriria/4/Yuriria_cloud.csv",
+          "cloud_png": "data/Yuriria/4/Yuriria_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002675,
+          "h_min": 0.000875,
+          "empirical_h": 0.002573,
+          "total_nodes": 36459,
+          "interior_nodes": 35071,
+          "boundary_nodes": 1388,
+          "generation_secs": 69.8,
+          "cloud_csv": "data/Yuriria/5/Yuriria_cloud.csv",
+          "cloud_png": "data/Yuriria/5/Yuriria_cloud.png"
+        }
+      }
+    },
+    "Zempoala": {
+      "slug": "Zempoala",
+      "showcase": false,
+      "amg_scale5": false,
+      "area": 0.20976,
+      "holes": 1,
+      "aspect_ratio": 2.448,
+      "area_factor": 0.8362,
+      "contour_csv": "data/Zempoala/Zempoala_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.020069,
+          "h_min": 0.000968,
+          "empirical_h": 0.014737,
+          "total_nodes": 724,
+          "interior_nodes": 402,
+          "boundary_nodes": 322,
+          "generation_secs": 1.67,
+          "cloud_csv": "data/Zempoala/1/Zempoala_cloud.csv",
+          "cloud_png": "data/Zempoala/1/Zempoala_cloud.png"
+        },
+        "2": {
+          "target_h": 0.012543,
+          "h_min": 0.000961,
+          "empirical_h": 0.010602,
+          "total_nodes": 1530,
+          "interior_nodes": 1102,
+          "boundary_nodes": 428,
+          "generation_secs": 3.6,
+          "cloud_csv": "data/Zempoala/2/Zempoala_cloud.csv",
+          "cloud_png": "data/Zempoala/2/Zempoala_cloud.png"
+        },
+        "3": {
+          "target_h": 0.00786,
+          "h_min": 0.000958,
+          "empirical_h": 0.007071,
+          "total_nodes": 3591,
+          "interior_nodes": 2953,
+          "boundary_nodes": 638,
+          "generation_secs": 9.11,
+          "cloud_csv": "data/Zempoala/3/Zempoala_cloud.csv",
+          "cloud_png": "data/Zempoala/3/Zempoala_cloud.png"
+        },
+        "4": {
+          "target_h": 0.00485,
+          "h_min": 0.000958,
+          "empirical_h": 0.004594,
+          "total_nodes": 8784,
+          "interior_nodes": 7936,
+          "boundary_nodes": 848,
+          "generation_secs": 21.27,
+          "cloud_csv": "data/Zempoala/4/Zempoala_cloud.csv",
+          "cloud_png": "data/Zempoala/4/Zempoala_cloud.png"
+        },
+        "5": {
+          "target_h": 0.002341,
+          "h_min": 0.000882,
+          "empirical_h": 0.002254,
+          "total_nodes": 36501,
+          "interior_nodes": 34962,
+          "boundary_nodes": 1539,
+          "generation_secs": 88.35,
+          "cloud_csv": "data/Zempoala/5/Zempoala_cloud.csv",
+          "cloud_png": "data/Zempoala/5/Zempoala_cloud.png"
+        }
+      }
+    },
+    "Zirahuen": {
+      "slug": "Zirahuen",
+      "showcase": true,
+      "amg_scale5": true,
+      "area": 0.49508,
+      "holes": 0,
+      "aspect_ratio": 1.114,
+      "area_factor": 1.2846,
+      "contour_csv": "data/Zirahuen/Zirahuen_contours.csv",
+      "scales": {
+        "1": {
+          "target_h": 0.030831,
+          "h_min": 0.006678,
+          "empirical_h": 0.022698,
+          "total_nodes": 693,
+          "interior_nodes": 412,
+          "boundary_nodes": 281,
+          "generation_secs": 1.04,
+          "cloud_csv": "data/Zirahuen/1/Zirahuen_cloud.csv",
+          "cloud_png": "data/Zirahuen/1/Zirahuen_cloud.png"
+        },
+        "2": {
+          "target_h": 0.019269,
+          "h_min": 0.006678,
+          "empirical_h": 0.017401,
+          "total_nodes": 1422,
+          "interior_nodes": 1141,
+          "boundary_nodes": 281,
+          "generation_secs": 1.94,
+          "cloud_csv": "data/Zirahuen/2/Zirahuen_cloud.csv",
+          "cloud_png": "data/Zirahuen/2/Zirahuen_cloud.png"
+        },
+        "3": {
+          "target_h": 0.012076,
+          "h_min": 0.006038,
+          "empirical_h": 0.010967,
+          "total_nodes": 3479,
+          "interior_nodes": 2981,
+          "boundary_nodes": 498,
+          "generation_secs": 4.07,
+          "cloud_csv": "data/Zirahuen/3/Zirahuen_cloud.csv",
+          "cloud_png": "data/Zirahuen/3/Zirahuen_cloud.png"
+        },
+        "4": {
+          "target_h": 0.007451,
+          "h_min": 0.004377,
+          "empirical_h": 0.007121,
+          "total_nodes": 8626,
+          "interior_nodes": 8065,
+          "boundary_nodes": 561,
+          "generation_secs": 9.65,
+          "cloud_csv": "data/Zirahuen/4/Zirahuen_cloud.csv",
+          "cloud_png": "data/Zirahuen/4/Zirahuen_cloud.png"
+        },
+        "5": {
+          "target_h": 0.003597,
+          "h_min": 0.002211,
+          "empirical_h": 0.003466,
+          "total_nodes": 36287,
+          "interior_nodes": 35168,
+          "boundary_nodes": 1119,
+          "generation_secs": 39.32,
+          "cloud_csv": "data/Zirahuen/5/Zirahuen_cloud.csv",
+          "cloud_png": "data/Zirahuen/5/Zirahuen_cloud.png"
+        }
+      }
+    }
+  }
+}

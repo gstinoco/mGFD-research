@@ -1,0 +1,13 @@
+# Python & OS caches
+__pycache__/
+*.py[cod]
+.DS_Store
+.venv/
+venv/
+dist/
+
+# Heavy generated clouds, lake preview PNGs & showcase media
+# (Archived on Zenodo or regenerated deterministically via codes/generate_datasets.py)
+data/*/[1-5]/
+data/*/*.png
+results/showcase/

@@ -1,0 +1,86 @@
+{
+    "showcase_lakes": [
+        "Zirahuen",
+        "Patzcuaro",
+        "Huron",
+        "Titicaca",
+        "Ness"
+    ],
+    "amg_scale5_lakes": [
+        "Zirahuen",
+        "Patzcuaro",
+        "Huron",
+        "Titicaca",
+        "Ness"
+    ],
+    "dataset_generation": {
+        "method": "natural",
+        "reference_area": 0.30,
+        "area_factor_bounds": [0.55, 1.35],
+        "scales_base_h": {
+            "1": 0.024,
+            "2": 0.015,
+            "3": 0.0094,
+            "4": 0.0058,
+            "5": 0.0028
+        },
+        "keep_svg": false
+    },
+    "showcase_plot_scale": "2",
+    "cuda_all_lakes_scales": ["4", "5"],
+    "benchmark_problems": [
+        "Poisson",
+        "Poisson_Neumann",
+        "Perturbation",
+        "Heat",
+        "Heat_Neumann",
+        "Advection_Diffusion",
+        "Advection_Reaction_Diffusion",
+        "Wave",
+        "Wave_Neumann"
+    ],
+    "benchmark_configs": [
+        {
+            "id": "o2_unweighted_spsolve",
+            "spatial_order": 2,
+            "nvec": 16,
+            "weight_kernel": "unweighted",
+            "linear_solver": "spsolve",
+            "devices": ["cpu"]
+        },
+        {
+            "id": "o2_wendland_c4_spsolve",
+            "spatial_order": 2,
+            "nvec": 16,
+            "weight_kernel": "wendland_c4",
+            "linear_solver": "spsolve",
+            "devices": ["cpu"]
+        },
+        {
+            "id": "o2_wendland_c4_amg",
+            "spatial_order": 2,
+            "nvec": 16,
+            "weight_kernel": "wendland_c4",
+            "linear_solver": "amg",
+            "devices": ["cpu", "cuda"]
+        },
+        {
+            "id": "o4_wendland_c4_spsolve",
+            "spatial_order": 4,
+            "nvec": 25,
+            "weight_kernel": "wendland_c4",
+            "linear_solver": "spsolve",
+            "devices": ["cpu"]
+        },
+        {
+            "id": "o4_wendland_c4_amg",
+            "spatial_order": 4,
+            "nvec": 25,
+            "weight_kernel": "wendland_c4",
+            "linear_solver": "amg",
+            "devices": ["cpu", "cuda"]
+        }
+    ],
+    "cfl": 0.5,
+    "tol": 1e-9
+}
