@@ -90,134 +90,131 @@ All **5,490** primary benchmark runs and **1,780** focused study runs completed 
 <div align="center">
 
 ### Meet the Team
-*Researchers and graduate students advancing meshless computational methods*
+*Researchers, collaborators, students, and alumni advancing meshless computational methods*
 
 </div>
 
-### Main Researchers
+### Core Researchers
 
 <table align="center" width="100%" cellspacing="14">
   <tr>
-    <td width="50%" valign="top" align="center">
+    <td width="33%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/gtinoco.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Dr. Gerardo Tinoco Guerrero</b><br/>
-        <sub>Numerical Methods & Computational Mathematics</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/%F0%9F%8F%A2%20Company-SIIIA%20MATH-0B1B3A"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:gerardo.tinoco@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
-        <a href="https://orcid.org/0000-0003-3119-770X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0003--3119--770X-green"></a>
-        <a href="https://www.researchgate.net/profile/Gerardo-Tinoco-Guerrero"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-teal"></a>
+        <b>Dr. Gerardo Tinoco-Guerrero</b><br/>
+        <sub>Numerical Methods &amp; Computational Mathematics</sub><br/><br/>
+        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="mailto:gerardo.tinoco@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+        <a href="https://orcid.org/0000-0003-3119-770X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0003--3119--770X-2E8B57?style=flat-square"></a>
+        <a href="https://www.researchgate.net/profile/Gerardo-Tinoco-Guerrero"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
       </div>
     </td>
-    <td width="50%" valign="top" align="center">
+    <td width="33%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/dmota.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Dr. Francisco Javier Domínguez Mota</b><br/>
-        <sub>Applied Mathematics & Finite Difference Methods</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/%F0%9F%8F%A2%20Company-SIIIA%20MATH-0B1B3A"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:francisco.mota@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
-        <a href="https://orcid.org/0000-0001-6837-172X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0001--6837--172X-green"></a>
-        <a href="https://www.researchgate.net/profile/Francisco-Dominguez-Mota"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-teal"></a>
+        <b>Dr. Francisco Javier Domínguez-Mota</b><br/>
+        <sub>Applied Mathematics &amp; Finite Difference Methods</sub><br/><br/>
+        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="mailto:francisco.mota@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+        <a href="https://orcid.org/0000-0001-6837-172X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0001--6837--172X-2E8B57?style=flat-square"></a>
+        <a href="https://www.researchgate.net/profile/Francisco-Dominguez-Mota"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
       </div>
     </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center">
+    <td width="33%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/jagt.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Dr. José Alberto Guzmán Torres</b><br/>
-        <sub>Engineering Applications & Artificial Intelligence</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/%F0%9F%8F%A2%20Company-SIIIA%20MATH-0B1B3A"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:jose.alberto.guzman@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
-        <a href="https://orcid.org/0000-0002-9309-9390"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--9309--9390-green"></a>
-        <a href="https://www.researchgate.net/profile/Jose-Guzman-Torres"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-teal"></a>
-      </div>
-    </td>
-    <td width="50%" valign="top" align="center">
-      <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/team/harias.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Dr. Heriberto Árias Rojas</b><br/>
-        <sub>Engineering Applications</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/%F0%9F%8F%A2%20Company-SIIIA%20MATH-0B1B3A"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:heriberto.arias@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
-        <a href="https://orcid.org/0000-0002-7641-8310"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--7641--8310-green"></a>
-        <a href="https://www.researchgate.net/profile/Heriberto-Arias-Rojas"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-teal"></a>
+        <b>Dr. José Alberto Guzmán-Torres</b><br/>
+        <sub>Engineering Applications &amp; Artificial Intelligence</sub><br/><br/>
+        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="mailto:jose.alberto.guzman@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+        <a href="https://orcid.org/0000-0002-9309-9390"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--9309--9390-2E8B57?style=flat-square"></a>
+        <a href="https://www.researchgate.net/profile/Jose-Guzman-Torres"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
       </div>
     </td>
   </tr>
 </table>
 
-### Ph.D. Research Students
+### Collaborating Researchers
 
 <table align="center" width="100%" cellspacing="14">
   <tr>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/team/gpj.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Gabriela Pedraza-Jiménez</b><br/>
-        <img alt="Ph.D. Research Student" src="https://img.shields.io/badge/Ph.D.-Research%20Student-2E8B57?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:2220157h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
+        <img src="docs/team/harias.webp" width="90" style="border-radius: 50%; margin-bottom: 15px;"><br/>
+        <b>Dr. Heriberto Arias-Rojas</b><br/>
+        <sub>Engineering Applications</sub><br/><br/>
+        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="mailto:heriberto.arias@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+        <a href="https://orcid.org/0000-0002-7641-8310"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--7641--8310-2E8B57?style=flat-square"></a>
+        <a href="https://www.researchgate.net/profile/Heriberto-Arias-Rojas"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
       </div>
     </td>
+    <td width="50%" valign="top" align="center">
+      <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
+        <img src="docs/team/gpj.webp" width="90" style="border-radius: 50%; margin-bottom: 15px;"><br/>
+        <b>Dr. Gabriela Pedraza-Jiménez</b><br/>
+        <sub>Point Cloud Generation &amp; Numerical Methods</sub><br/><br/>
+        <img alt="Ph.D. Collaborator" src="https://img.shields.io/badge/Role-Collaborating%20Researcher-475569?style=flat-square">
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="mailto:2220157h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+      </div>
+    </td>
+  </tr>
+</table>
+
+### Research Students
+
+<table align="center" width="100%" cellspacing="14">
+  <tr>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/eci.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Eli Chagolla-Inzunza</b><br/>
-        <img alt="Ph.D. Research Student" src="https://img.shields.io/badge/Ph.D.-Research%20Student-2E8B57?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:1137626b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
+        <img alt="Ph.D. Student" src="https://img.shields.io/badge/Ph.D.-Research%20Student-2E8B57?style=flat-square"><br/><br/>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="mailto:1137626b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
+      </div>
+    </td>
+    <td width="50%" valign="top" align="center">
+      <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
+        <img src="docs/team/mgfl.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
+        <b>Maria Goretti Fraga-Lopez</b><br/>
+        <img alt="Undergraduate Student" src="https://img.shields.io/badge/Undergrad-Research%20Student-2E8B57?style=flat-square"><br/><br/>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="mailto:1702174b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
   </tr>
 </table>
 
-### M.Sc. Research Students
+### Alumni and Past Contributors
 
 <table align="center" width="100%" cellspacing="14">
   <tr>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/jlgf.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Jorge L. González-Figueroa</b><br/>
-        <img alt="M.Sc. Research Student" src="https://img.shields.io/badge/M.Sc.-Research%20Student-green?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:1718717h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
+        <b>M.Sc. Jorge L. González-Figueroa</b><br/>
+        <img alt="M.Sc. Alumni" src="https://img.shields.io/badge/Alumni-M.Sc.%20Graduate-64748B?style=flat-square"><br/><br/>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="mailto:1718717h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
         <img src="docs/team/cnmb.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Christopher N. Magaña-Barocio</b><br/>
-        <img alt="M.Sc. Research Student" src="https://img.shields.io/badge/M.Sc.-Research%20Student-green?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:1339846k@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
+        <b>M.Sc. Christopher N. Magaña-Barocio</b><br/>
+        <img alt="M.Sc. Alumni" src="https://img.shields.io/badge/Alumni-M.Sc.%20Graduate-64748B?style=flat-square"><br/><br/>
+        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="mailto:1339846k@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
   </tr>
 </table>
-
-### Undergraduate Research Students
-
-<table align="center" width="50%" cellspacing="14">
-  <tr>
-    <td width="100%" valign="top" align="center">
-      <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/team/mgfl.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
-        <b>Maria Goretti Fraga-Lopez</b><br/>
-        <img alt="Undergraduate Research Student" src="https://img.shields.io/badge/Undergrad-Research%20Student-green?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/%F0%9F%8E%93%20University-UMSNH-1A3A6B"></a><br/><br/>
-        <a href="mailto:1702174b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/%F0%9F%93%A7-Contact-blue"></a>
-      </div>
-    </td>
-  </tr>
-</table>
-
-</div>
 
 ## Industry Partners and Sponsorships
 
