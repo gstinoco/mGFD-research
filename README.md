@@ -83,7 +83,7 @@ All **5,490** primary benchmark runs and **1,780** focused study runs completed 
 | **Wave** | Hyperbolic Wave (Dirichlet) | `9.100e-03` | **`7.496e-03`** | `2.501e+14`* | -* | `76.061 s` | `55.276 s` | **`24.018 s`** (`3.17x`) |
 | **Wave_Neumann** | Hyperbolic Wave (Mixed BCs) | `1.902e-02` | **`1.242e-02`** | `2.711e+00`* | -* | `30.227 s` | `26.342 s` | **`16.043 s`** (`1.88x`) |
 
-*\*Long-horizon undamped `Wave` and `Wave_Neumann` use $O(h^2)$ `wendland_c4` with Conservative Laplacian Symmetrization for unconditional stability across all 20 lakes and 5 scales; see [RESULTS.md](RESULTS.md) for the spectral analysis and full 5-scale study metrics.*
+\* *Long-horizon undamped `Wave` and `Wave_Neumann` use* $`O(h^2)`$ *`wendland_c4` with Conservative Laplacian Symmetrization for unconditional stability across all 20 lakes and 5 scales; see [RESULTS.md](RESULTS.md) for the spectral analysis and full 5-scale study metrics.*
 
 ## Research Team
 

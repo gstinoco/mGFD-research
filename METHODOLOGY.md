@@ -34,9 +34,10 @@ For a function $u \in C^3(\bar{\Omega})$ with third partial derivatives locally 
 
 $$u(p_j) = u(p_i) + \Delta x_j u_x(p_i) + \Delta y_j u_y(p_i) + \frac{\Delta x_j^2}{2} u_{xx}(p_i) + \Delta x_j \Delta y_j u_{xy}(p_i) + \frac{\Delta y_j^2}{2} u_{yy}(p_i) + R_j,$$
 
-where the remainder satisfies $|R_j| \le \frac{1}{6} M_3 h_i^3$ and $h_i = \max_{1 \le j \le n_i} \|p_j - p_i\|_2$ is the stencil radius. Substituting this expansion into $L_0 u(p_i)$ and equating the coefficients of $u$ and its first five partial derivatives to those of $L u(p_i)$ produces a $5 \times n_i$ consistency system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ for the neighbor weights $\boldsymbol{\Gamma} = (\Gamma_1, \dots, \Gamma_{n_i})^T$:
+where the remainder satisfies $`|R_j| \le \frac{1}{6} M_3 h_i^3`$ and $`h_i = \max_{1 \le j \le n_i} \|p_j - p_i\|_2`$ is the stencil radius. Substituting this expansion into $L_0 u(p_i)$ and equating the coefficients of $u$ and its first five partial derivatives to those of $L u(p_i)$ produces a $5 \times n_i$ consistency system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ for the neighbor weights $`\boldsymbol{\Gamma} = (\Gamma_1, \dots, \Gamma_{n_i})^T`$:
 
-$$\begin{pmatrix}
+```math
+\begin{pmatrix}
 \Delta x_1 & \dots & \Delta x_{n_i} \\
 \Delta y_1 & \dots & \Delta y_{n_i} \\
 \Delta x_1^2 & \dots & \Delta x_{n_i}^2 \\
@@ -56,7 +57,8 @@ E(p_i) \\
 2 A(p_i) \\
 B(p_i) \\
 2 C(p_i)
-\end{pmatrix}.$$
+\end{pmatrix}.
+```
 
 Once $\boldsymbol{\Gamma}$ is computed, the central weight follows directly from the zero-order identity:
 
@@ -97,7 +99,7 @@ Six radial weight kernels are available in `mGFD.spatial`:
 
 For positive diffusive and elliptic operators ($A \ge 0$, $C \ge 0$, $B = 0$, $A + C > 0$) at second order, `mGFD` enforces $\Gamma_j \ge 0$ for all $j \ge 1$ via weighted Non-Negative Least Squares (NNLS) whenever a positive solution exists. Non-negative off-diagonal weights imply $\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j \le 0$ (for $F \le 0$), so the global sparse matrix satisfies the discrete maximum principle and stays free of spurious interior extrema.
 
-## 3. Fourth-Order Spatial Stencils ($O(h^4)$) and Biharmonic Operators
+## 3. Fourth-Order Spatial Stencils ($`O(h^4)`$) and Biharmonic Operators
 
 Second-order stencils reproduce polynomials up to degree 2 and converge at rate $\mathcal{O}(h^2)$. Setting `spatial_order=4` extends the local Taylor expansion to degree 4, incorporating all 14 non-constant 2D monomials (2 linear, 3 quadratic, 4 cubic, and 5 quartic):
 
@@ -113,7 +115,7 @@ To preserve fourth-order convergence in the interior without risking spectral bl
 
 $$\Lambda_i = \frac{1}{|\Gamma_0|} \sum_{j=1}^{n_i} |\Gamma_j|.$$
 
-A row is accepted at order 4 only if $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$. If a boundary-adjacent star violates this condition, the solver drops that individual row to a 9-monomial cubic stencil ($O(h^3)$) and, if needed, to the positive M-matrix $O(h^2)$ stencil. Interior stars remain fourth order across almost the entire domain, keeping global errors at $\mathcal{O}(h^4)$ while ensuring $\max \operatorname{Re}(\lambda) < 0$.
+A row is accepted at order 4 only if $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$. If a boundary-adjacent star violates this condition, the solver drops that individual row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the positive M-matrix $`O(h^2)`$ stencil. Interior stars remain fourth order across almost the entire domain, keeping global errors at $\mathcal{O}(h^4)$ while ensuring $`\max \operatorname{Re}(\lambda) < 0`$.
 
 ### Direct Fourth-Order Differential Operators
 
@@ -171,15 +173,15 @@ For the wave equation $\frac{\partial^2 u}{\partial t^2} = c^2 (u_{xx} + u_{yy})
 
 $$K = K_{\text{sym}} + K_{\text{skew}}, \qquad K_{\text{skew}} = \frac{1}{2}(K - K^T) \ne 0.$$
 
-In an undamped wave equation, $K_{\text{skew}}$ creates a non-zero discrete energy rate $\frac{dE}{dt} = \mathbf{u}_t^T K_{\text{skew}} \mathbf{u} \ne 0$. Eigenvalues acquire imaginary parts, and centered time integrators can push amplification roots outside the unit circle.
+In an undamped wave equation, $K_{\text{skew}}$ creates a non-zero discrete energy rate $`\frac{dE}{dt} = \mathbf{u}_t^T K_{\text{skew}} \mathbf{u} \ne 0`$. Eigenvalues acquire imaginary parts, and centered time integrators can push amplification roots outside the unit circle.
 
 At second order (`spatial_order=2`), `mGFD` eliminates this instability via **Conservative Laplacian Symmetrization**. Taking the non-negative off-diagonal entries $W = \max(0, K_{\text{off}})$, the symmetrized matrix is built as
 
 $$W_{\text{sym}} = \frac{1}{2}(W + W^T), \qquad D_{ii} = -\sum_{j \ne i} (W_{\text{sym}})_{ij}, \qquad K_{\text{cons}} = W_{\text{sym}} + \operatorname{diag}(D).$$
 
-The matrix $K_{\text{cons}}$ is strictly symmetric negative semi-definite ($K_{\text{cons}} = K_{\text{cons}}^T \le 0$), so all eigenvalues are real and non-positive. At fourth order (`spatial_order=4`), outer-ring weights are intentionally signed and cannot be clipped to $W \ge 0$; `mGFD` automatically bypasses edge clipping and relies on the smooth Wendland kernel plus the Lebesgue stability cascade.
+The matrix $K_{\text{cons}}$ is strictly symmetric negative semi-definite ($`K_{\text{cons}} = K_{\text{cons}}^T \le 0`$), so all eigenvalues are real and non-positive. At fourth order (`spatial_order=4`), outer-ring weights are intentionally signed and cannot be clipped to $W \ge 0$; `mGFD` automatically bypasses edge clipping and relies on the smooth Wendland kernel plus the Lebesgue stability cascade.
 
-Time integration uses the Newmark-$\beta$ and Hilber-Hughes-Taylor ($\alpha$) family with optional physical damping $\eta u_t$:
+Time integration uses the Newmark-β and Hilber-Hughes-Taylor ($\alpha$) family with optional physical damping $\eta u_t$:
 
 $$u^{n+1} = u^n + \Delta t \, v^n + \Delta t^2 \left[\left(\frac{1}{2} - \beta\right) a^n + \beta a^{n+1}\right], \qquad v^{n+1} = v^n + \Delta t \left[(1 - \gamma) a^n + \gamma a^{n+1}\right].$$
 
@@ -191,7 +193,8 @@ $$\Delta t_{\max} = \text{CFL} \cdot \frac{h_{\text{char}}}{V_{\text{adv}} + \sq
 
 Ordering nodes into interior degrees of freedom $\Omega$, Dirichlet boundary nodes $D$, and Neumann boundary nodes $N$, both parabolic and hyperbolic implicit schemes assemble a single time-invariant block linear system at $t = 0$:
 
-$$\begin{pmatrix}
+```math
+\begin{pmatrix}
 c_{\text{lhs}} I - \beta_\alpha K_{\Omega\Omega} & -\beta_\alpha K_{\Omega D} & -\beta_\alpha K_{\Omega N} \\
 0 & I & 0 \\
 K_{N\Omega}^{(\hat{n})} & K_{ND}^{(\hat{n})} & K_{NN}^{(\hat{n})}
@@ -206,9 +209,10 @@ K_{N\Omega}^{(\hat{n})} & K_{ND}^{(\hat{n})} & K_{NN}^{(\hat{n})}
 \mathbf{f}_{\text{int}}^n \\
 \mathbf{g}_D(t_{n+1}) \\
 \mathbf{g}_N(t_{n+1})
-\end{pmatrix},$$
+\end{pmatrix},
+```
 
-where $c_{\text{lhs}} = 1$, $\beta_\alpha = \theta \Delta t$ for parabolic $\theta$-stepping, and $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$, $\beta_\alpha = \beta (1 + \alpha) \Delta t^2$ for Newmark/HHT-$\alpha$ wave stepping. Because the left-hand side matrix does not change across time steps, direct sparse LU factorization (`spsolve`) or the Algebraic Multigrid hierarchy (`NativeAMG`) is constructed once at $t = 0$ and reused across every time step.
+where $c_{\text{lhs}} = 1$, $\beta_\alpha = \theta \Delta t$ for parabolic $\theta$-stepping, and $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$, $`\beta_\alpha = \beta (1 + \alpha) \Delta t^2`$ for Newmark/HHT-α wave stepping. Because the left-hand side matrix does not change across time steps, direct sparse LU factorization (`spsolve`) or the Algebraic Multigrid hierarchy (`NativeAMG`) is constructed once at $t = 0$ and reused across every time step.
 
 ## 6. Meshless $h$-Adaptivity and Algebraic Multigrid (`NativeAMG`)
 

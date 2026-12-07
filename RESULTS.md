@@ -8,7 +8,7 @@
 
 This report summarizes the full experimental validation of `mGFD v0.13.0` on the **100 regenerated geographic point clouds** (20 real lakes $\times$ 5 uniform refinement scales) cataloged in [DATASETS.md](DATASETS.md). The suite comprises **7,270 numerical simulations** with zero execution errors: a primary benchmark of **5,490 runs** spanning 9 canonical PDE families across 20 lakes and Scales 1 through 5 (`4,500 CPU + 990 CUDA`), paired with **1,780 runs** across four targeted scientific studies on the five representative lakes (radial weight kernels, fourth-order Biharmonic operators across Scales 1 to 5, meshless $h$-adaptivity, and `NativeAMG` scalability across Scales 1 to 5).
 
-All raw metrics live in `results/metrics/`, all seven analytical figures live in `results/figures/`, and curated Scale 2 visual assets (196 PNG, MP4, and ParaView VTP files) for the five representative lakes (**Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) live in `results/showcase/`.
+All raw metrics live in `results/metrics/`, all analytical figures and preview snapshots live in `results/figures/`, and the full 196-file Scale 2 visual archive (`results/showcase/`, PNG, MP4, and ParaView VTP files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) is distributed via Zenodo (or regenerated locally via `codes/run_benchmark.py`).
 
 ## 1. Master 20-Lake $\times$ 5-Scale Benchmark (5,490 Runs)
 
@@ -30,29 +30,29 @@ Median values over all 20 lake geometries at Scale 5 (median $N = 36{,}501$ node
 | **Wave** (Dirichlet) | 610 | `9.100e-03` | **`7.496e-03`** | `2.501e+14`* | -* | -* | `76.061 s` | `55.276 s` (`1.38x`) | **`24.018 s`** (`3.17x`) |
 | **Wave_Neumann** (Mixed) | 610 | `1.902e-02` | **`1.242e-02`** | `2.711e+00`* | -* | -* | `30.227 s` | `26.342 s` (`1.15x`) | **`16.043 s`** (`1.88x`) |
 
-*\*Note on undamped hyperbolic `Wave` and `Wave_Neumann` at $O(h^4)$: see Subsection 1.2 for the spectral explanation and verified production settings.*
+\* *Note on undamped hyperbolic `Wave` and `Wave_Neumann` at* $`O(h^4)`$: *see Subsection 1.2 for the spectral explanation and verified production settings.*
 
 <div align="center">
   <img src="results/figures/fig1_convergence_o2_vs_o4.png" alt="Spatial convergence across 20 lakes and 5 scales" width="940"><br/>
-  <sub><em>Fig 1. Log-log spatial convergence across all 9 PDE families and Scales 1 to 5 (median and interquartile range over 20 lakes), comparing O(h^2) Unweighted, O(h^2) Wendland C4, and O(h^4) Wendland C4.</em></sub>
+  <sub><em>Fig 1. Log-log spatial convergence across all 9 PDE families and Scales 1 to 5 (median and interquartile range over 20 lakes), comparing O(h<sup>2</sup>) Unweighted, O(h<sup>2</sup>) Wendland C4, and O(h<sup>4</sup>) Wendland C4.</em></sub>
 </div>
 
 ### 1.1 Accuracy Gains from Smooth Kernels and Fourth-Order Stencils
 
 Adding Scale 5 ($N_{\text{med}} = 36{,}501$) exposes a sharp contrast between unweighted and smooth-kernel stencils at fine resolutions. Unweighted second-order stencils stall or even tick upward at Scale 5 on `Heat` (`1.12e-05` to `4.81e-05`) and `Advection_Reaction_Diffusion` (`6.90e-05` to `1.57e-04`) because uniform weights give distant star neighbors disproportionate influence near irregular boundary layers. Replacing unweighted stencils with `wendland_c4` restores clean monotonic convergence across all five scales, cutting Scale 5 error by **17.2x** on `Poisson`, **47.3x** on `Advection_Diffusion`, **81.9x** on `Heat`, and **91.6x** on `Advection_Reaction_Diffusion`.
 
-Moving to `spatial_order=4` with `wendland_c4` drives `Poisson` median RMSE down to **`7.42e-11`** across all 20 lakes (a **1.95Mx** median reduction over unweighted `O(h^2)`, peaking at **29.32Mx** on `Malawi` and **25.23Mx** on `Baikal`, with log-log slope $p = 4.12$ on the median curve). On `Advection_Reaction_Diffusion`, fourth-order stencils reach **`2.62e-10`** (**599kx** median gain, up to **5.56Mx** on `Malawi`, median slope $p = 4.11$). On transient `Heat` and `Advection_Diffusion`, fourth-order spatial accuracy hits **`1.08e-07`** (**446x** median gain, up to **18kx** on `Ness`) and **`1.49e-07`** (**374x** median gain, up to **6,464x** on `Baikal`), with slopes near $p \approx 1.93$ set by the second-order Crank-Nicolson time integrator. On `Poisson_Neumann` ($u = 2e^{2x+y} \in [2, 40]$) and `Heat_Neumann`, all 20 lakes converge smoothly across all five scales to `2.65e-02` (relative $L_2 \approx 0.25\%$) and `9.86e-04`, governed by the first-order M-matrix normal flux stencil.
+Moving to `spatial_order=4` with `wendland_c4` drives `Poisson` median RMSE down to **`7.42e-11`** across all 20 lakes (a **1.95Mx** median reduction over unweighted `O(h^2)`, peaking at **29.32Mx** on `Malawi` and **25.23Mx** on `Baikal`, with log-log slope $p = 4.12$ on the median curve). On `Advection_Reaction_Diffusion`, fourth-order stencils reach **`2.62e-10`** (**599kx** median gain, up to **5.56Mx** on `Malawi`, median slope $p = 4.11$). On transient `Heat` and `Advection_Diffusion`, fourth-order spatial accuracy hits **`1.08e-07`** (**446x** median gain, up to **18kx** on `Ness`) and **`1.49e-07`** (**374x** median gain, up to **6,464x** on `Baikal`), with slopes near $p \approx 1.93$ set by the second-order Crank-Nicolson time integrator. On `Poisson_Neumann` ($`u = 2e^{2x+y} \in [2, 40]`$) and `Heat_Neumann`, all 20 lakes converge smoothly across all five scales to `2.65e-02` (relative $`L_2 \approx 0.25\%`$) and `9.86e-04`, governed by the first-order M-matrix normal flux stencil.
 
 <div align="center">
   <img src="results/figures/fig2_accuracy_gain_heatmap.png" alt="Scale 5 20-lake x 9-PDE accuracy gain heatmap" width="920"><br/>
-  <sub><em>Fig 2. Scale 5 accuracy improvement factor (RMSE of O(h^2) Unweighted divided by RMSE of O(h^4) Wendland C4) across all 20 lakes and 9 PDE families.</em></sub>
+  <sub><em>Fig 2. Scale 5 accuracy improvement factor (RMSE of O(h<sup>2</sup>) Unweighted divided by RMSE of O(h<sup>4</sup>) Wendland C4) across all 20 lakes and 9 PDE families.</em></sub>
 </div>
 
-### 1.2 Spectral Boundary of Unsymmetrized $O(h^4)$ on Long-Horizon Hyperbolic Waves
+### 1.2 Spectral Boundary of Unsymmetrized $`O(h^4)`$ on Long-Horizon Hyperbolic Waves
 
-At `spatial_order=2`, Conservative Laplacian Symmetrization enforces $K_{\text{cons}} = K_{\text{cons}}^T \le 0$ so every eigenvalue satisfies $\operatorname{Im}(\lambda) \equiv 0$. Across all **200** second-order `Wave` runs and **200** second-order `Wave_Neumann` runs (20 lakes $\times$ 5 scales $\times$ 2 kernels, reaching over 5,000 time steps at Scale 5), not a single geometry diverges; `Wave` `O(h^2)` `wendland_c4` drops monotonically from `2.03e-02` (Scale 1) to `7.50e-03` (Scale 5).
+At `spatial_order=2`, Conservative Laplacian Symmetrization enforces $`K_{\text{cons}} = K_{\text{cons}}^T \le 0`$ so every eigenvalue satisfies $`\operatorname{Im}(\lambda) \equiv 0`$. Across all **200** second-order `Wave` runs and **200** second-order `Wave_Neumann` runs (20 lakes $\times$ 5 scales $\times$ 2 kernels, reaching over 5,000 time steps at Scale 5), not a single geometry diverges; `Wave` `O(h^2)` `wendland_c4` drops monotonically from `2.03e-02` (Scale 1) to `7.50e-03` (Scale 5).
 
-At `spatial_order=4`, outer-ring stencil weights carry alternating signs and cannot be clipped to $W \ge 0$, so graph-Laplacian symmetrization is bypassed. Direct eigenvalue checks on Scale 4 and Scale 5 clouds confirm that although $\max \operatorname{Re}(\lambda) < 0$ holds everywhere (guaranteeing unconditional stability for elliptic and parabolic PDEs), directed $k$-NN asymmetry leaves complex conjugate eigenvalues $\lambda = -\mu \pm i \omega_{\text{im}}$ whose square root $\operatorname{Re}(\sqrt{\lambda}) > 0$ grows exponentially over long undamped horizons. At Scale 5, this affects both `Wave` (`2.50e+14`) and `Wave_Neumann` (`2.71e+00`). In `v0.13.0`, second-order `wendland_c4` with Conservative Laplacian Symmetrization is therefore the verified production configuration for undamped hyperbolic wave propagation on irregular clouds.
+At `spatial_order=4`, outer-ring stencil weights carry alternating signs and cannot be clipped to $W \ge 0$, so graph-Laplacian symmetrization is bypassed. Direct eigenvalue checks on Scale 4 and Scale 5 clouds confirm that although $`\max \operatorname{Re}(\lambda) < 0`$ holds everywhere (guaranteeing unconditional stability for elliptic and parabolic PDEs), directed $k$-NN asymmetry leaves complex conjugate eigenvalues $`\lambda = -\mu \pm i \omega_{\text{im}}`$ whose square root $`\operatorname{Re}(\sqrt{\lambda}) > 0`$ grows exponentially over long undamped horizons. At Scale 5, this affects both `Wave` (`2.50e+14`) and `Wave_Neumann` (`2.71e+00`). In `v0.13.0`, second-order `wendland_c4` with Conservative Laplacian Symmetrization is therefore the verified production configuration for undamped hyperbolic wave propagation on irregular clouds.
 
 ## 2. Focused Scientific Studies (1,780 Runs on 5 Representative Lakes)
 
@@ -76,7 +76,7 @@ At second order, `wendland_c4` achieves the lowest error on every Dirichlet PDE,
 
 <div align="center">
   <img src="results/figures/fig3_weight_kernel_ablation.png" alt="Radial weight kernel ablation at Scale 3" width="940"><br/>
-  <sub><em>Fig 3. Scale 3 median RMSE across the six radial weight kernels for O(h^2) and O(h^4) over the five representative lakes.</em></sub>
+  <sub><em>Fig 3. Scale 3 median RMSE across the six radial weight kernels for O(h<sup>2</sup>) and O(h<sup>4</sup>) over the five representative lakes.</em></sub>
 </div>
 
 ### 2.2 Study 2: Fourth-Order Biharmonic Operators and Coupled BVP (100 Runs, Scales 1–5)
@@ -99,7 +99,7 @@ Direct fourth-derivative evaluation converges steadily from `2.46%` (Scale 1) to
 
 ### 2.3 Study 3: Meshless $h$-Adaptivity on a Localized Peak (80 Runs)
 
-A stationary Poisson problem with a sharp interior Gaussian peak $u(x, y) = \exp\!\left(-80[(x - x_c)^2 + (y - y_c)^2]\right)$ tests `Solver.solve_adaptive(dorfler_theta=0.45, indicator="combined")` starting from Scale 1 against uniform refinement across Scales 1 to 4 ([study_adaptivity.csv](results/metrics/study_adaptivity.csv)).
+A stationary Poisson problem with a sharp interior Gaussian peak $`u(x, y) = \exp\!\left(-80[(x - x_c)^2 + (y - y_c)^2]\right)`$ tests `Solver.solve_adaptive(dorfler_theta=0.45, indicator="combined")` starting from Scale 1 against uniform refinement across Scales 1 to 4 ([study_adaptivity.csv](results/metrics/study_adaptivity.csv)).
 
 On `Patzcuaro`, fourth-order adaptive refinement (`N = 1,321` at Level 4) reaches `RMSE = 5.00e-05`, surpassing uniform second-order Scale 4 (`RMSE = 5.71e-05`, `N = 8,993`) with **6.8x fewer nodes** and zero exterior leakage around the four internal islands. Across all five representative lakes, adaptive `O(h^4)` cuts median peak error (`max_abs_error`) from `1.58e-03` (`N = 818`) to `3.87e-04` (`N = 1,049`) by Level 3. Beyond Level 3, repeated pure insertion without local Lloyd re-relaxation increases spacing anisotropy across coarse-fine transitions, causing unweighted global RMSE to plateau while uniform `O(h^4)` continues dropping smoothly to `4.44e-07` at `N = 8,951`.
 
@@ -109,8 +109,8 @@ On `Patzcuaro`, fourth-order adaptive refinement (`N = 1,321` at Level 4) reache
 </div>
 
 <div align="center">
-  <img src="results/showcase/Patzcuaro/Patzcuaro_h_adaptivity.png" alt="Patzcuaro adaptive node refinement" width="880"><br/>
-  <sub><em>Fig 6. Local node clustering around the alpha = 80 Gaussian peak on Lake Patzcuaro (4 islands), preserving strict interior containment with zero exterior node leakage.</em></sub>
+  <img src="results/figures/preview_patzcuaro_h_adaptivity.png" alt="Patzcuaro adaptive node refinement" width="880"><br/>
+  <sub><em>Fig 6. Local node clustering around the &alpha; = 80 Gaussian peak on Lake Patzcuaro (4 islands), preserving strict interior containment with zero exterior node leakage.</em></sub>
 </div>
 
 ### 2.4 Study 4: Linear Solver and `NativeAMG` Scaling Across Scales 1–5 (1,000 Runs)
@@ -131,7 +131,7 @@ On full-horizon Scale 5 runs across all 20 lakes (Figure 8), `CUDA NativeAMG` ou
 
 <div align="center">
   <img src="results/figures/fig6_amg_scaling_cpu_vs_gpu.png" alt="Linear solver and AMG scaling across Scales 1 to 5" width="940"><br/>
-  <sub><em>Fig 7. Amortized time per step across Scales 1 to 5 (median over the five representative lakes) for O(h^2) (top) and O(h^4) (bottom).</em></sub>
+  <sub><em>Fig 7. Amortized time per step across Scales 1 to 5 (median over the five representative lakes) for O(h<sup>2</sup>) (top) and O(h<sup>4</sup>) (bottom).</em></sub>
 </div>
 
 <div align="center">
@@ -139,12 +139,12 @@ On full-horizon Scale 5 runs across all 20 lakes (Figure 8), `CUDA NativeAMG` ou
   <sub><em>Fig 8. Scale 5 (median N = 36,501) speedup of CPU NativeAMG and CUDA NativeAMG relative to CPU spsolve across all 9 PDE families and 20 lakes.</em></sub>
 </div>
 
-## 3. Curated Visual Gallery (`results/showcase/`)
+## 3. Curated Visual Gallery (`results/showcase/` Archive)
 
-Scale 2 reference media (`o4_wendland_c4_amg`) are archived for the five representative geometries (**Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**). Each lake directory contains 3D perspective and top-view PNGs plus ParaView `.vtp` surfaces for the three stationary PDEs, and MP4 animations plus final-state PNG snapshots for all six transient PDEs.
+Scale 2 reference media (`o4_wendland_c4_amg`, 196 files across **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**) are distributed in the Zenodo archive `mGFD-v0.13.0-showcase-media.tar.gz` (or regenerated locally via `codes/run_benchmark.py`). Each lake directory contains 3D perspective and top-view PNGs plus ParaView `.vtp` surfaces for the three stationary PDEs, and MP4 animations plus final-state PNG snapshots for all six transient PDEs.
 
 <div align="center">
-  <img src="results/showcase/Zirahuen/Poisson/Zirahuen_Poisson_O4.png" alt="Zirahuen Poisson O(h^4)" width="440">
-  <img src="results/showcase/Huron/Wave/Huron_Wave_O4_final.png" alt="Huron Wave O(h^4) final state" width="440"><br/>
-  <sub><em>Fig 9. Curated Scale 2 O(h^4) Wendland C4 solutions from `results/showcase/`: stationary Poisson on Zirahuen (left) and transient Wave final state on Huron with three interior islands (right).</em></sub>
+  <img src="results/figures/preview_zirahuen_poisson_o4.png" alt="Zirahuen Poisson O(h^4)" width="440">
+  <img src="results/figures/preview_huron_wave_o4.png" alt="Huron Wave O(h^4) final state" width="440"><br/>
+  <sub><em>Fig 9. Curated Scale 2 O(h<sup>4</sup>) Wendland C4 solutions from the Zenodo visual archive: stationary Poisson on Zirahuen (left) and transient Wave final state on Huron with three interior islands (right).</em></sub>
 </div>
