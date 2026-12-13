@@ -8,7 +8,7 @@
   <img src="docs/logo/logo.png" alt="mGFD logo" width="640" style="margin: 20px 0;">
 </picture>
 
-**Experimental benchmarks, focused numerical studies, publication figures, and 20 real-world lake datasets (100 clouds) for mGFD v0.13.0.**
+**Experimental benchmarks, focused numerical studies, publication figures, and 20 real-world lake datasets (100 clouds) for mGFD v0.13.1.**
 
 [![mGFD Library](https://img.shields.io/badge/mGFD-Core%20Library-0284C7)](https://github.com/gstinoco/mGFD) [![PyPI](https://img.shields.io/pypi/v/mGFD?color=blue)](https://pypi.org/project/mGFD/) [![Software DOI](https://img.shields.io/badge/Software%20DOI-10.5281%2Fzenodo.15658571-007ec6)](https://doi.org/10.5281/zenodo.15658571) [![Dataset DOI](https://img.shields.io/badge/Dataset%20DOI-10.5281%2Fzenodo.24913186-2E8B57)](https://doi.org/10.5281/zenodo.24913186) [![Methodology](https://img.shields.io/badge/Methodology-purple)](METHODOLOGY.md) [![Datasets](https://img.shields.io/badge/Datasets-blue)](DATASETS.md) [![Results](https://img.shields.io/badge/Results-purple)](RESULTS.md) [![Team](https://img.shields.io/badge/Research%20Team-blue)](#research-team) [![Partners](https://img.shields.io/badge/Industry%20Partners-0B1B3A)](#industry-partners-and-sponsorships)
 
@@ -17,25 +17,25 @@
 ## Table of Contents
 - [Scientific Documentation](#scientific-documentation)
 - [Reproducible Workflow (`codes/`)](#reproducible-workflow-codes)
-- [Benchmark Summary (7,270 Runs)](#benchmark-summary-7270-runs)
+- [Benchmark Summary (5,770 Runs)](#benchmark-summary-5770-runs)
 - [Research Team](#research-team)
 - [Industry Partners and Sponsorships](#industry-partners-and-sponsorships)
 - [Scientific References](#scientific-references)
 
-This repository is the reproducible research and benchmark companion for [mGFD](https://github.com/gstinoco/mGFD). It installs `mGFD v0.13.0` to generate **100 area-calibrated lake point clouds** (20 lakes $\times$ 5 uniform refinement scales), evaluate 9 canonical PDE families across CPU and CUDA GPU hardware, run four focused numerical studies, and produce publication figures and curated visual media.
+This repository is the reproducible research and benchmark companion for [mGFD](https://github.com/gstinoco/mGFD). It installs `mGFD v0.13.1` to generate **100 area-calibrated lake point clouds** (20 lakes $\times$ 5 uniform refinement scales), evaluate 9 canonical PDE families across CPU and CUDA GPU hardware using parameter-free Moore-Penrose SVD stencils, run three focused numerical studies, and produce publication figures and curated visual media.
 
 ## Scientific Documentation
 
-The laboratory documentation is organized into three technical documents. [Mathematical Methodology (`METHODOLOGY.md`)](METHODOLOGY.md) covers single-index mGFD stencil derivations, smooth compact radial weight kernels, fourth-order $O(h^4)$ reconstruction with the Lebesgue stability cascade, operator-split upwinding, conservative wave symmetrization, $h$-adaptivity, and `NativeAMG`. [Benchmark Datasets (`DATASETS.md`)](DATASETS.md) catalogs all 100 regenerated natural point clouds across 20 real-world lakes from Scale 1 through Scale 5 (418 to 46,229 nodes). [Experimental Results (`RESULTS.md`)](RESULTS.md) reports accuracy tables, 5-scale convergence rates, radial kernel ablation, Biharmonic validation, $h$-adaptivity efficiency, and CPU/CUDA `NativeAMG` scaling.
+The laboratory documentation is organized into three technical documents. [Mathematical Methodology (`METHODOLOGY.md`)](METHODOLOGY.md) covers single-index mGFD stencil derivations, fourth-order $O(h^4)$ reconstruction with the Lebesgue stability cascade, operator-split upwinding, conservative wave symmetrization, $h$-adaptivity, and `NativeAMG`. [Benchmark Datasets (`DATASETS.md`)](DATASETS.md) catalogs all 100 regenerated natural point clouds across 20 real-world lakes from Scale 1 through Scale 5 (418 to 46,229 nodes). [Experimental Results (`RESULTS.md`)](RESULTS.md) reports accuracy tables, 5-scale convergence rates, Biharmonic validation, $h$-adaptivity efficiency, and CPU/CUDA `NativeAMG` scaling.
 
 ## Reproducible Workflow (`codes/`)
 
-The repository ships the 20 raw geographic lake boundary contours (`data/*/*_contours.csv`, 0.29 MB), the dataset catalog ([data/manifest.json](data/manifest.json)), all 7 structured metric tables (`results/metrics/`), and all 7 publication figures (`results/figures/`). Heavy generated artifacts (the 100 pre-generated point clouds and the 196 Scale 2 visual media and VTP assets) are excluded from Git history and archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186); v0.13.0 snapshot [10.5281/zenodo.24913187](https://doi.org/10.5281/zenodo.24913187)), or regenerated deterministically from the bundled contours.
+The repository ships the 20 raw geographic lake boundary contours (`data/*/*_contours.csv`, 0.29 MB), the dataset catalog ([data/manifest.json](data/manifest.json)), all 6 structured metric tables (`results/metrics/`), and all 6 analytical publication figures (`results/figures/`). Heavy generated artifacts (the 100 pre-generated point clouds and the 196 Scale 2 visual media and VTP assets) are excluded from Git history and archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)), or regenerated deterministically from the bundled contours.
 
 The pipeline is driven by [config.json](codes/config.json), five runnable scripts, and two shared helper modules ([problems.py](codes/problems.py) and [metrics.py](codes/metrics.py)):
 
 ```bash
-# 0. Install mGFD v0.13.0 and benchmark dependencies
+# 0. Install mGFD v0.13.1 and benchmark dependencies
 pip install -r requirements.txt
 
 # 1a. Download the 100 pre-generated lake clouds from Zenodo (verifies checksums automatically)
@@ -46,46 +46,46 @@ python3 codes/download_data.py
 # 1b. Or regenerate all 100 natural point clouds locally from the 20 bundled lake contours
 python3 codes/generate_datasets.py --workers 6
 
-# 2. Run the 4 focused scientific studies (1,780 runs: kernels, Biharmonic S1-5, adaptivity, AMG S1-5)
+# 2. Run the 3 focused scientific studies (1,180 runs: Biharmonic S1-5, adaptivity, AMG S1-5)
 python3 codes/run_studies.py
 
-# 3. Run the 20-lake x 5-scale x 9-PDE benchmark (5,490 runs, parallel CPU + CUDA lane, resumable)
-NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 codes/run_benchmark.py --resume --workers 4
+# 3. Run the 20-lake x 5-scale x 9-PDE benchmark (4,590 runs, parallel CPU + CUDA lane, resumable)
+NUMBA_NUM_THREADS=4 OMP_NUM_THREADS=4 python3 codes/run_benchmark.py --resume --workers 4
 
-# 4. Generate all 7 publication figures in results/figures/
+# 4. Generate all 6 publication figures in results/figures/
 python3 codes/plot_results.py
 ```
 
 Directory layout:
 * `data/`: 20 raw geographic contour CSVs (`*_contours.csv`) and [manifest.json](data/manifest.json) tracked in Git; Scales 1 to 5 cloud CSVs and PNGs populated locally via `generate_datasets.py` or `download_data.py`.
 * `results/metrics/`: Structured CSV tables (`benchmark_results.csv`, `benchmark_summary_by_problem.csv`, `convergence_orders.csv`, and `study_*.csv`).
-* `results/figures/`: Seven high-DPI analytical figures (`fig1_convergence_o2_vs_o4.png` through `fig7_cpu_vs_cuda_speedup.png`).
+* `results/figures/`: Six high-DPI analytical figures (`fig1_convergence_o2_vs_o4.png` through `fig6_cpu_vs_cuda_speedup.png`).
 * `results/showcase/` (archived on Zenodo / regenerated by `run_benchmark.py` and `run_studies.py`): 196 representative Scale 2 PNG, MP4, and ParaView VTP files for five lakes (`Zirahuen`, `Patzcuaro`, `Huron`, `Titicaca`, `Ness`) covering all 9 PDEs plus the `Patzcuaro` adaptive refinement map.
 
-## Benchmark Summary (7,270 Runs)
+## Benchmark Summary (5,770 Runs)
 
-All **5,490** primary benchmark runs and **1,780** focused study runs completed with zero errors on `mGFD v0.13.0` (16-core CPU + NVIDIA GeForce RTX 4060).
+All **4,590** primary benchmark runs and **1,180** focused study runs completed with zero execution errors on `mGFD v0.13.1` (16-core CPU + NVIDIA GeForce RTX 4060).
 
 <div align="center">
-  <img src="results/figures/fig7_cpu_vs_cuda_speedup.png" alt="Scale 5 NativeAMG speedup vs spsolve across 9 PDEs" width="880"><br/>
+  <img src="results/figures/fig6_cpu_vs_cuda_speedup.png" alt="Scale 5 NativeAMG speedup vs spsolve across 9 PDEs" width="880"><br/>
   <sub>Scale 5 (median N = 36,501) speedup of CPU NativeAMG and CUDA NativeAMG relative to CPU spsolve across all 20 lakes and 9 PDE families</sub>
 </div>
 
 ### Scale 5 Median Accuracy & Runtime Across 20 Lakes ($N_{\text{med}} = 36{,}501$)
 
-| PDE Family | Type | O2 Unweighted RMSE | O2 Wendland C4 RMSE | O4 Wendland C4 RMSE | O4 Gain vs O2 Unw. | CPU `spsolve` (O4) | CPU `AMG` (O4) | CUDA `AMG` (O4) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Poisson** | Stationary Elliptic (Dirichlet) | `1.444e-04` | `8.384e-06` | **`7.419e-11`** | **1.95Mx** | `2.350 s` | `1.578 s` | **`1.437 s`** (`1.64x`) |
-| **Poisson_Neumann** | Stationary Elliptic (Mixed BCs) | **`2.650e-02`** | `2.813e-02` | `2.923e-02` | `0.9x` | `2.341 s` | `1.549 s` | **`1.540 s`** (`1.52x`) |
-| **Perturbation** | Singular Perturbation ($D=10^{-5}$) | `6.805e-06` | `8.745e-07` | **`5.546e-07`** | **12.3x** | **`13.196 s`** | `130.93 s` | `19.653 s` |
-| **Heat** | Parabolic Transient (Dirichlet) | `4.810e-05` | `5.875e-07` | **`1.078e-07`** | **446.4x** | `18.001 s` | `55.968 s` | **`12.799 s`** (`1.41x`) |
-| **Heat_Neumann** | Parabolic Transient (Mixed BCs) | `1.098e-03` | `9.937e-04` | **`9.855e-04`** | `1.1x` | `10.031 s` | `33.494 s` | **`8.299 s`** (`1.21x`) |
-| **Advection_Diffusion** | Parabolic Advective Pulse | `5.564e-05` | `1.177e-06` | **`1.488e-07`** | **374.0x** | `47.981 s` | `110.40 s` | **`25.702 s`** (`1.87x`) |
-| **Advection_Reaction_Diffusion** | Transient ADR with Forcing | `1.568e-04` | `1.711e-06` | **`2.619e-10`** | **599kx** | `87.327 s` | `197.66 s` | **`39.313 s`** (`2.22x`) |
-| **Wave** | Hyperbolic Wave (Dirichlet) | `9.100e-03` | **`7.496e-03`** | `2.501e+14`* | -* | `76.061 s` | `55.276 s` | **`24.018 s`** (`3.17x`) |
-| **Wave_Neumann** | Hyperbolic Wave (Mixed BCs) | `1.902e-02` | **`1.242e-02`** | `2.711e+00`* | -* | `30.227 s` | `26.342 s` | **`16.043 s`** (`1.88x`) |
+| PDE Family | Type | O2 RMSE | O4 RMSE | O4 Gain vs O2 | CPU `spsolve` (O4) | CPU `AMG` (O4) | CUDA `AMG` (O4) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Poisson** | Stationary Elliptic (Dirichlet) | `1.114e-04` | **`6.435e-11`** | **1.50Mx** | `2.037 s` | `0.971 s` | **`0.789 s`** (`2.58x`) |
+| **Poisson_Neumann** | Stationary Elliptic (Mixed BCs) | `2.249e-02` | **`2.017e-02`** | `1.0x` | `1.872 s` | `1.059 s` | **`0.967 s`** (`1.94x`) |
+| **Perturbation** | Singular Perturbation ($D=10^{-5}$) | `2.550e-06` | **`7.822e-07`** | **3.6x** | **`8.829 s`** | `13.33 s` | `11.59 s` |
+| **Heat** | Parabolic Transient (Dirichlet) | `8.649e-06` | **`1.073e-07`** | **90.1x** | `17.35 s` | `55.13 s` | **`14.93 s`** (`1.16x`) |
+| **Heat_Neumann** | Parabolic Transient (Mixed BCs) | `5.713e-04` | **`4.672e-04`** | `0.8x` | `9.021 s` | `32.48 s` | **`8.864 s`** (`1.02x`) |
+| **Advection_Diffusion** | Parabolic Advective Pulse | `1.266e-05` | **`1.494e-07`** | **88.9x** | `47.48 s` | `113.34 s` | **`24.42 s`** (`1.94x`) |
+| **Advection_Reaction_Diffusion** | Transient ADR with Forcing | `2.276e-05` | **`5.463e-10`** | **37.8kx** | `85.91 s` | `209.42 s` | **`38.59 s`** (`2.23x`) |
+| **Wave** | Hyperbolic Wave (Dirichlet) | **`1.461e-03`** | `3.969e+15`* | -* | `57.46 s` | `39.40 s` | **`14.49 s`** (`3.97x`) |
+| **Wave_Neumann** | Hyperbolic Wave (Mixed BCs) | **`1.479e-02`** | `2.621e-01`* | -* | `24.95 s` | `17.06 s` | **`5.388 s`** (`4.63x`) |
 
-\* *Long-horizon undamped `Wave` and `Wave_Neumann` use* $`O(h^2)`$ *`wendland_c4` with Conservative Laplacian Symmetrization for unconditional stability across all 20 lakes and 5 scales; see [RESULTS.md](RESULTS.md) for the spectral analysis and full 5-scale study metrics.*
+\* *Long-horizon undamped `Wave` and `Wave_Neumann` use* $`O(h^2)`$ *stencils with Conservative Laplacian Symmetrization (`symmetric=True`) for unconditional stability across all 20 lakes and 5 scales (`2,295 / 2,295` runs, zero divergences); see [RESULTS.md](RESULTS.md) for the spectral analysis and full 5-scale study metrics.*
 
 ## Research Team
 

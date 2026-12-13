@@ -39,204 +39,274 @@ Last Modification:
     December, 2026.
 """
 
-## Library importation.
-from dataclasses import dataclass                                                                                                       # Problem container dataclass.
-from typing import Any, Callable, List, Optional, Tuple                                                                                 # Type hinting.
-import numpy as np                                                                                                                      # Analytical field evaluation.
+from dataclasses import dataclass
+from typing import Any, Callable, Optional, Tuple
 
-from mGFD import Cloud, Dirichlet, Domain, Neumann, PDE                                                                                 # Core mGFD OOP abstractions.
+import numpy as np
 
-PROBLEM_NAMES: Tuple[str, ...] = (                                                                                                      # Official 9 PDE families.
-    "Poisson",                                                                                                                          # Stationary Dirichlet elliptic.
-    "Poisson_Neumann",                                                                                                                  # Stationary mixed Neumann.
-    "Perturbation",                                                                                                                     # Singular perturbation (D=1e-5).
-    "Heat",                                                                                                                             # Transient parabolic Dirichlet.
-    "Heat_Neumann",                                                                                                                     # Transient parabolic mixed.
-    "Advection_Diffusion",                                                                                                              # Transient Gaussian advection.
-    "Advection_Reaction_Diffusion",                                                                                                     # Transient ADR with source.
-    "Wave",                                                                                                                             # Transient hyperbolic Dirichlet.
-    "Wave_Neumann",                                                                                                                     # Transient hyperbolic mixed.
-)                                                                                                                                       # End problem tuple.
+from mGFD import PDE, Cloud, Dirichlet, Domain, Neumann
 
-@dataclass                                                                                                                              # Problem instance container.
-class ProblemInstance:                                                                                                                  # Ready-to-solve benchmark case.
+PROBLEM_NAMES: Tuple[str, ...] = (
+    "Poisson",
+    "Poisson_Neumann",
+    "Perturbation",
+    "Heat",
+    "Heat_Neumann",
+    "Advection_Diffusion",
+    "Advection_Reaction_Diffusion",
+    "Wave",
+    "Wave_Neumann",
+)
+
+
+@dataclass
+class ProblemInstance:
     """Encapsulates a configured Domain, PDE, exact solution evaluator, and solver hints."""
-    name: str                                                                                                                           # Canonical PDE identifier.
-    order: int                                                                                                                          # Temporal order (0, 1, or 2).
-    domain: Domain                                                                                                                      # Configured Domain with BCs.
-    pde: PDE                                                                                                                            # Configured PDE physics object.
-    upwind: bool                                                                                                                        # Recommended upwind flag.
-    t_span: Optional[Tuple[float, float]]                                                                                               # Physical time span (None if stat).
-    exact_fn: Callable[[np.ndarray, Optional[np.ndarray]], np.ndarray]                                                                  # Exact reference evaluator.
 
-def _mixed_south_north_masks(p: np.ndarray) -> Tuple[Callable, Callable]:                                                               # 50/50 south-Neumann north-Dirichlet.
+    name: str
+    order: int
+    domain: Domain
+    pde: PDE
+    upwind: bool
+    t_span: Optional[Tuple[float, float]]
+    exact_fn: Callable[[np.ndarray, Optional[np.ndarray]], np.ndarray]
+
+
+def _mixed_south_north_masks(p: np.ndarray) -> Tuple[Callable, Callable]:
     """Partition boundary nodes at median Y into southern Neumann and northern Dirichlet."""
-    b_mask = p[:, 2] != 0                                                                                                               # All boundary nodes.
-    y_med  = float(np.median(p[b_mask, 1]))                                                                                             # Median boundary Y coordinate.
-    return (lambda x, y: y < y_med), (lambda x, y: y >= y_med)                                                                          # Return (is_neumann, is_dirichlet).
+    b_mask = p[:, 2] != 0
+    y_med = float(np.median(p[b_mask, 1]))
+    return (lambda x, y: y < y_med), (lambda x, y: y >= y_med)
 
-def build_problem(name: str, cloud: Cloud) -> ProblemInstance:                                                                          # Declarative PDE problem factory.
+
+def build_problem(name: str, cloud: Cloud) -> ProblemInstance:
     """
     build_problem
     Construct a canonical benchmark ProblemInstance bound to the given Cloud geometry.
     """
-    p = cloud.p                                                                                                                         # Raw (m, 3) coordinate array.
+    p = cloud.p
 
-    if name == "Poisson":                                                                                                               # 1. Stationary Poisson Dirichlet.
-        phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)                                                                                    # Exact solution u(x, y).
-        src = lambda x, y: 10.0 * np.exp(2.0 * x + y)                                                                                   # Exact Laplacian source.
-        dom = cloud.set_boundary(Dirichlet(phi))                                                                                        # Pure Dirichlet domain.
-        pde = PDE(operator=[0.0, 0.0, 2.0, 0.0, 2.0, 0.0], source=src, order=0)                                                         # Elliptic PDE.
-        return ProblemInstance(name, 0, dom, pde, False, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1]))                               # Return Poisson instance.
+    if name == "Poisson":
+        phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)
+        src = lambda x, y: 10.0 * np.exp(2.0 * x + y)
+        dom = cloud.set_boundary(Dirichlet(phi))
+        pde = PDE(operator=[0.0, 0.0, 2.0, 0.0, 2.0, 0.0], source=src, order=0)
+        return ProblemInstance(
+            name, 0, dom, pde, False, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1])
+        )
 
-    if name == "Poisson_Neumann":                                                                                                       # 2. Stationary Poisson Mixed.
-        cloud.estimate_normals()                                                                                                        # Pre-estimate outward normals.
-        phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)                                                                                    # Exact solution u(x, y).
-        src = lambda x, y: 10.0 * np.exp(2.0 * x + y)                                                                                   # Exact Laplacian source.
+    if name == "Poisson_Neumann":
+        cloud.estimate_normals()
+        phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)
+        src = lambda x, y: 10.0 * np.exp(2.0 * x + y)
 
-        def flux_p(x: np.ndarray, y: np.ndarray, nx: np.ndarray, ny: np.ndarray) -> np.ndarray:                                         # Exact normal flux du/dn.
-            return (4.0 * nx + 2.0 * ny) * np.exp(2.0 * x + y)                                                                          # Outward normal derivative.
+        def flux_p(x: np.ndarray, y: np.ndarray, nx: np.ndarray, ny: np.ndarray) -> np.ndarray:
+            return (4.0 * nx + 2.0 * ny) * np.exp(2.0 * x + y)
 
-        is_neu, is_dir = _mixed_south_north_masks(p)                                                                                    # South/north boundary split.
-        dom = cloud.set_boundary([Neumann(flux_p, where=is_neu), Dirichlet(phi, where=is_dir)])                                         # Mixed Dirichlet-Neumann domain.
-        pde = PDE(operator=[0.0, 0.0, 2.0, 0.0, 2.0, 0.0], source=src, order=0)                                                         # Elliptic PDE.
-        return ProblemInstance(name, 0, dom, pde, False, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1]))                               # Return mixed Poisson instance.
+        is_neu, is_dir = _mixed_south_north_masks(p)
+        dom = cloud.set_boundary([Neumann(flux_p, where=is_neu), Dirichlet(phi, where=is_dir)])
+        pde = PDE(operator=[0.0, 0.0, 2.0, 0.0, 2.0, 0.0], source=src, order=0)
+        return ProblemInstance(
+            name, 0, dom, pde, False, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1])
+        )
 
-    if name == "Perturbation":                                                                                                          # 3. Stationary Singular Perturbation.
-        vx, vy, D = 1.0, 0.0, 1e-5                                                                                                      # Advection-dominated regime.
-        phi = lambda x, y: (x**2 - np.exp(-(1.0 - x) / D)) * y * (1.0 - y)                                                              # Boundary-layer exact solution.
+    if name == "Perturbation":
+        vx, vy, D = 1.0, 0.0, 1e-5
+        phi = lambda x, y: (x**2 - np.exp(-(1.0 - x) / D)) * y * (1.0 - y)
 
-        def src_pert(x: np.ndarray, y: np.ndarray) -> np.ndarray:                                                                       # Exact forcing term.
-            exp_t = np.exp((x - 1.0) / D)                                                                                               # Exponential boundary layer.
-            t1    = -D * (2.0 * exp_t - 2.0 * x**2 + y * (exp_t / (D**2) - 2.0) * (y - 1.0))                                            # Diffusive contribution.
-            t2    = -y * (2.0 * x - exp_t / D) * (y - 1.0)                                                                              # Advective contribution.
-            return t1 + t2                                                                                                              # Combined forcing.
+        def src_pert(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+            exp_t = np.exp((x - 1.0) / D)
+            t1 = -D * (2.0 * exp_t - 2.0 * x**2 + y * (exp_t / (D**2) - 2.0) * (y - 1.0))
+            t2 = -y * (2.0 * x - exp_t / D) * (y - 1.0)
+            return t1 + t2
 
-        dom = cloud.set_boundary(Dirichlet(phi))                                                                                        # Pure Dirichlet domain.
-        pde = PDE(operator=[vx, vy, -D, 0.0, -D, 0.0], source=src_pert, order=0)                                                        # Singular perturbation PDE.
-        return ProblemInstance(name, 0, dom, pde, True, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1]))                                # Return perturbation instance.
+        dom = cloud.set_boundary(Dirichlet(phi))
+        pde = PDE(operator=[vx, vy, -D, 0.0, -D, 0.0], source=src_pert, order=0)
+        return ProblemInstance(
+            name, 0, dom, pde, True, None, lambda pts, _T: phi(pts[:, 0], pts[:, 1])
+        )
 
-    if name == "Heat":                                                                                                                  # 4. Transient Heat Dirichlet.
-        v   = 0.2                                                                                                                       # Thermal diffusivity.
-        bc  = lambda x, y, t=0.0, coef=None: np.exp(-2.0 * np.pi**2 * v * t) * np.sin(np.pi * x) * np.sin(np.pi * y)                    # Exact decaying sine mode.
-        ic  = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)                                                                        # Initial condition at t=0.
-        dom = cloud.set_boundary(Dirichlet(bc))                                                                                         # Dirichlet heat domain.
-        pde = PDE(operator=[0.0, 0.0, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v])                                            # Parabolic PDE.
+    if name == "Heat":
+        v = 0.2
+        bc = (
+            lambda x, y, t=0.0, coef=None: np.exp(-2.0 * np.pi**2 * v * t)
+            * np.sin(np.pi * x)
+            * np.sin(np.pi * y)
+        )
+        ic = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
+        dom = cloud.set_boundary(Dirichlet(bc))
+        pde = PDE(operator=[0.0, 0.0, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v])
 
-        def exact_h(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                        # Space-time exact matrix.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            return np.outer(np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.exp(-2.0 * v * np.pi**2 * T_arr))                 # Outer product exact matrix.
+        def exact_h(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            return np.outer(
+                np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]),
+                np.exp(-2.0 * v * np.pi**2 * T_arr),
+            )
 
-        return ProblemInstance(name, 1, dom, pde, False, (0.0, 1.0), exact_h)                                                           # Return Heat instance.
+        return ProblemInstance(name, 1, dom, pde, False, (0.0, 1.0), exact_h)
 
-    if name == "Heat_Neumann":                                                                                                          # 5. Transient Heat Mixed.
-        cloud.estimate_normals()                                                                                                        # Pre-estimate outward normals.
-        v   = 0.2                                                                                                                       # Thermal diffusivity.
-        phi = lambda x, y, t=0.0, coef=None: np.exp(-2.0 * np.pi**2 * v * t) * np.sin(np.pi * x) * np.sin(np.pi * y)                    # Exact temperature field.
-        ic  = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)                                                                        # Initial condition at t=0.
+    if name == "Heat_Neumann":
+        cloud.estimate_normals()
+        v = 0.2
+        phi = (
+            lambda x, y, t=0.0, coef=None: np.exp(-2.0 * np.pi**2 * v * t)
+            * np.sin(np.pi * x)
+            * np.sin(np.pi * y)
+        )
+        ic = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
 
-        def flux_h(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None,                                                      # Exact normal heat flux.
-                   nx: Optional[np.ndarray] = None, ny: Optional[np.ndarray] = None) -> np.ndarray:                                     # Outward unit normal args.
-            decay = np.exp(-2.0 * np.pi**2 * v * t)                                                                                     # Exponential decay.
-            u_x   = np.pi * decay * np.cos(np.pi * x) * np.sin(np.pi * y)                                                               # Partial du/dx.
-            u_y   = np.pi * decay * np.sin(np.pi * x) * np.cos(np.pi * y)                                                               # Partial du/dy.
-            return (nx * u_x + ny * u_y) if (nx is not None and ny is not None) else (u_x + u_y)                                        # Normal flux dot product.
+        def flux_h(
+            x: np.ndarray,
+            y: np.ndarray,
+            t: float = 0.0,
+            coef: Any = None,
+            nx: Optional[np.ndarray] = None,
+            ny: Optional[np.ndarray] = None,
+        ) -> np.ndarray:
+            decay = np.exp(-2.0 * np.pi**2 * v * t)
+            u_x = np.pi * decay * np.cos(np.pi * x) * np.sin(np.pi * y)
+            u_y = np.pi * decay * np.sin(np.pi * x) * np.cos(np.pi * y)
+            return (nx * u_x + ny * u_y) if (nx is not None and ny is not None) else (u_x + u_y)
 
-        is_neu, is_dir = _mixed_south_north_masks(p)                                                                                    # South/north boundary split.
-        dom = cloud.set_boundary([Neumann(flux_h, where=is_neu), Dirichlet(phi, where=is_dir)])                                         # Mixed parabolic domain.
-        pde = PDE(operator=[0.0, 0.0, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v])                                            # Parabolic PDE.
+        is_neu, is_dir = _mixed_south_north_masks(p)
+        dom = cloud.set_boundary([Neumann(flux_h, where=is_neu), Dirichlet(phi, where=is_dir)])
+        pde = PDE(operator=[0.0, 0.0, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v])
 
-        def exact_hn(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                       # Space-time exact matrix.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            return np.outer(np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.exp(-2.0 * v * np.pi**2 * T_arr))                 # Outer product exact matrix.
+        def exact_hn(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            return np.outer(
+                np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]),
+                np.exp(-2.0 * v * np.pi**2 * T_arr),
+            )
 
-        return ProblemInstance(name, 1, dom, pde, False, (0.0, 0.5), exact_hn)                                                          # Return mixed Heat instance.
+        return ProblemInstance(name, 1, dom, pde, False, (0.0, 0.5), exact_hn)
 
-    if name == "Advection_Diffusion":                                                                                                   # 6. Transient Advection-Diffusion.
-        v, a, b  = 0.1, 0.3, 0.2                                                                                                        # Diffusivity & velocity vector.
-        interior = p[p[:, 2] == 0]                                                                                                      # Interior nodes.
-        if len(interior) > 0:                                                                                                           # Center Gaussian at interior node.
-            xm, ym = float(np.mean(p[:, 0])), float(np.mean(p[:, 1]))                                                                   # Cloud centroid.
-            idx    = int(np.argmin((interior[:, 0] - xm)**2 + (interior[:, 1] - ym)**2))                                                # Nearest interior node to centroid.
-            xc, yc = float(interior[idx, 0]), float(interior[idx, 1])                                                                   # Dynamic pulse origin.
-        else:                                                                                                                           # Fallback if no interior nodes.
-            xc, yc = float(np.mean(p[:, 0])), float(np.mean(p[:, 1]))                                                                   # Centroid fallback.
+    if name == "Advection_Diffusion":
+        v, a, b = 0.1, 0.3, 0.2
+        interior = p[p[:, 2] == 0]
+        if len(interior) > 0:
+            xm, ym = float(np.mean(p[:, 0])), float(np.mean(p[:, 1]))
+            idx = int(np.argmin((interior[:, 0] - xm) ** 2 + (interior[:, 1] - ym) ** 2))
+            xc, yc = float(interior[idx, 0]), float(interior[idx, 1])
+        else:
+            xc, yc = float(np.mean(p[:, 0])), float(np.mean(p[:, 1]))
 
-        def u_ad(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:                                         # Exact traveling Gaussian pulse.
-            denom = v * (4.0 * t + 1.0)                                                                                                 # Spreading variance denominator.
-            dist2 = (x - a * t - xc)**2 + (y - b * t - yc)**2                                                                           # Advected squared distance.
-            return (1.0 / (4.0 * t + 1.0)) * np.exp(-dist2 / denom)                                                                     # Exact Gaussian amplitude.
+        def u_ad(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:
+            denom = v * (4.0 * t + 1.0)
+            dist2 = (x - a * t - xc) ** 2 + (y - b * t - yc) ** 2
+            return (1.0 / (4.0 * t + 1.0)) * np.exp(-dist2 / denom)
 
-        ic  = lambda x, y: u_ad(x, y, 0.0)                                                                                              # Initial pulse at t=0.
-        dom = cloud.set_boundary(Dirichlet(u_ad))                                                                                       # Dirichlet domain.
-        pde = PDE(operator=[-a, -b, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v, a, b])                                        # Advection-Diffusion PDE.
+        ic = lambda x, y: u_ad(x, y, 0.0)
+        dom = cloud.set_boundary(Dirichlet(u_ad))
+        pde = PDE(operator=[-a, -b, 2.0 * v, 0.0, 2.0 * v, 0.0], ic=ic, order=1, coef=[v, a, b])
 
-        def exact_ad(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                       # Vectorized space-time pulse.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            X, Y, T = pts[:, 0, None], pts[:, 1, None], T_arr[None, :]                                                                  # Broadcast space-time arrays.
-            return (1.0 / (4.0 * T + 1.0)) * np.exp(-((X - a * T - xc)**2 + (Y - b * T - yc)**2) / (v * (4.0 * T + 1.0)))               # Exact space-time matrix.
+        def exact_ad(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            X, Y, T = pts[:, 0, None], pts[:, 1, None], T_arr[None, :]
+            return (1.0 / (4.0 * T + 1.0)) * np.exp(
+                -((X - a * T - xc) ** 2 + (Y - b * T - yc) ** 2) / (v * (4.0 * T + 1.0))
+            )
 
-        return ProblemInstance(name, 1, dom, pde, True, (0.0, 1.0), exact_ad)                                                           # Return AdvDif instance.
+        return ProblemInstance(name, 1, dom, pde, True, (0.0, 1.0), exact_ad)
 
-    if name == "Advection_Reaction_Diffusion":                                                                                          # 7. Transient ADR with source.
-        a, b, nu, f_react, lam = 0.1, 0.1, 0.2, 0.5, 0.5                                                                                # ADR physical constants.
+    if name == "Advection_Reaction_Diffusion":
+        a, b, nu, f_react, lam = 0.1, 0.1, 0.2, 0.5, 0.5
 
-        def u_adr(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:                                        # Manufactured cosine solution.
-            return np.cos(np.pi * x) * np.cos(np.pi * y) * np.exp(-lam * t)                                                             # Exact state field.
+        def u_adr(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:
+            return np.cos(np.pi * x) * np.cos(np.pi * y) * np.exp(-lam * t)
 
-        def src_adr(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:                                      # Balanced forcing source.
-            decay = np.exp(-lam * t)                                                                                                    # Temporal decay.
-            u_val = np.cos(np.pi * x) * np.cos(np.pi * y) * decay                                                                       # Analytical state.
-            adv   = np.pi * decay * (a * np.sin(np.pi * x) * np.cos(np.pi * y) + b * np.cos(np.pi * x) * np.sin(np.pi * y))             # Advective contribution.
-            return (2.0 * nu * np.pi**2 - lam - f_react) * u_val - adv                                                                  # Source balancing PDE.
+        def src_adr(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None) -> np.ndarray:
+            decay = np.exp(-lam * t)
+            u_val = np.cos(np.pi * x) * np.cos(np.pi * y) * decay
+            adv = (
+                np.pi
+                * decay
+                * (
+                    a * np.sin(np.pi * x) * np.cos(np.pi * y)
+                    + b * np.cos(np.pi * x) * np.sin(np.pi * y)
+                )
+            )
+            return (2.0 * nu * np.pi**2 - lam - f_react) * u_val - adv
 
-        ic  = lambda x, y, t=0.0, coef=None: u_adr(x, y, 0.0)                                                                           # Initial state at t=0.
-        dom = cloud.set_boundary(Dirichlet(u_adr))                                                                                      # Dirichlet domain.
-        pde = PDE(operator=[-a, -b, 2.0 * nu, 0.0, 2.0 * nu, f_react], ic=ic, source=src_adr, order=1, coef=[nu, a, b])                 # ADR PDE.
+        ic = lambda x, y, t=0.0, coef=None: u_adr(x, y, 0.0)
+        dom = cloud.set_boundary(Dirichlet(u_adr))
+        pde = PDE(
+            operator=[-a, -b, 2.0 * nu, 0.0, 2.0 * nu, f_react],
+            ic=ic,
+            source=src_adr,
+            order=1,
+            coef=[nu, a, b],
+        )
 
-        def exact_adr(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                      # Space-time exact matrix.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            return np.outer(np.cos(np.pi * pts[:, 0]) * np.cos(np.pi * pts[:, 1]), np.exp(-lam * T_arr))                                # Outer product exact matrix.
+        def exact_adr(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            return np.outer(
+                np.cos(np.pi * pts[:, 0]) * np.cos(np.pi * pts[:, 1]), np.exp(-lam * T_arr)
+            )
 
-        return ProblemInstance(name, 1, dom, pde, True, (0.0, 2.0), exact_adr)                                                          # Return ADR instance.
+        return ProblemInstance(name, 1, dom, pde, True, (0.0, 2.0), exact_adr)
 
-    if name == "Wave":                                                                                                                  # 8. Transient Wave Dirichlet.
-        c     = float(np.sqrt(0.5))                                                                                                     # Wave propagation speed.
-        omega = np.pi * c * np.sqrt(2.0)                                                                                                # Natural angular frequency.
-        bc    = lambda x, y, t=0.0, coef=None: np.cos(omega * t) * np.sin(np.pi * x) * np.sin(np.pi * y)                                # Exact standing wave.
-        g_fn  = lambda x, y, t=0.0, coef=None: -omega * np.sin(omega * t) * np.sin(np.pi * x) * np.sin(np.pi * y)                       # Exact velocity field.
-        ic    = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)                                                                      # Initial displacement.
-        dom   = cloud.set_boundary(Dirichlet(bc))                                                                                       # Dirichlet wave domain.
-        pde   = PDE(operator=[0.0, 0.0, 2.0 * c**2, 0.0, 2.0 * c**2, 0.0], ic=ic, g=g_fn, order=2, coef=[c])                            # Hyperbolic Wave PDE.
+    if name == "Wave":
+        c = float(np.sqrt(0.5))
+        omega = np.pi * c * np.sqrt(2.0)
+        bc = (
+            lambda x, y, t=0.0, coef=None: np.cos(omega * t) * np.sin(np.pi * x) * np.sin(np.pi * y)
+        )
+        g_fn = (
+            lambda x, y, t=0.0, coef=None: -omega
+            * np.sin(omega * t)
+            * np.sin(np.pi * x)
+            * np.sin(np.pi * y)
+        )
+        ic = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
+        dom = cloud.set_boundary(Dirichlet(bc))
+        pde = PDE(
+            operator=[0.0, 0.0, 2.0 * c**2, 0.0, 2.0 * c**2, 0.0], ic=ic, g=g_fn, order=2, coef=[c]
+        )
 
-        def exact_w(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                        # Space-time exact matrix.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            return np.outer(np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.cos(omega * T_arr))                               # Outer product exact matrix.
+        def exact_w(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            return np.outer(
+                np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.cos(omega * T_arr)
+            )
 
-        return ProblemInstance(name, 2, dom, pde, False, (0.0, 1.0), exact_w)                                                           # Return Wave instance.
+        return ProblemInstance(name, 2, dom, pde, False, (0.0, 1.0), exact_w)
 
-    if name == "Wave_Neumann":                                                                                                          # 9. Transient Wave Mixed.
-        cloud.estimate_normals()                                                                                                        # Pre-estimate outward normals.
-        c     = 1.0                                                                                                                     # Wave propagation speed.
-        omega = c * np.pi * np.sqrt(2.0)                                                                                                # Natural angular frequency.
-        phi   = lambda x, y, t=0.0, coef=None: np.cos(omega * t) * np.sin(np.pi * x) * np.sin(np.pi * y)                                # Exact standing wave.
-        ic    = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)                                                                      # Initial displacement.
+    if name == "Wave_Neumann":
+        cloud.estimate_normals()
+        c = 1.0
+        omega = c * np.pi * np.sqrt(2.0)
+        phi = (
+            lambda x, y, t=0.0, coef=None: np.cos(omega * t) * np.sin(np.pi * x) * np.sin(np.pi * y)
+        )
+        ic = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
 
-        def flux_w(x: np.ndarray, y: np.ndarray, t: float = 0.0, coef: Any = None,                                                      # Exact normal wave flux.
-                   nx: Optional[np.ndarray] = None, ny: Optional[np.ndarray] = None) -> np.ndarray:                                     # Outward unit normals.
-            osc = np.cos(omega * t)                                                                                                     # Temporal cosine factor.
-            u_x = np.pi * osc * np.cos(np.pi * x) * np.sin(np.pi * y)                                                                   # Partial du/dx.
-            u_y = np.pi * osc * np.sin(np.pi * x) * np.cos(np.pi * y)                                                                   # Partial du/dy.
-            return (nx * u_x + ny * u_y) if (nx is not None and ny is not None) else (u_x + u_y)                                        # Normal flux dot product.
+        def flux_w(
+            x: np.ndarray,
+            y: np.ndarray,
+            t: float = 0.0,
+            coef: Any = None,
+            nx: Optional[np.ndarray] = None,
+            ny: Optional[np.ndarray] = None,
+        ) -> np.ndarray:
+            osc = np.cos(omega * t)
+            u_x = np.pi * osc * np.cos(np.pi * x) * np.sin(np.pi * y)
+            u_y = np.pi * osc * np.sin(np.pi * x) * np.cos(np.pi * y)
+            return (nx * u_x + ny * u_y) if (nx is not None and ny is not None) else (u_x + u_y)
 
-        is_neu, is_dir = _mixed_south_north_masks(p)                                                                                    # South/north boundary split.
-        dom = cloud.set_boundary([Neumann(flux_w, where=is_neu), Dirichlet(phi, where=is_dir)])                                         # Mixed hyperbolic domain.
-        pde = PDE(operator=[0.0, 0.0, 2.0 * c**2, 0.0, 2.0 * c**2, 0.0], ic=ic, g=0.0, order=2, coef=[c])                               # Hyperbolic Wave PDE.
+        is_neu, is_dir = _mixed_south_north_masks(p)
+        dom = cloud.set_boundary([Neumann(flux_w, where=is_neu), Dirichlet(phi, where=is_dir)])
+        pde = PDE(
+            operator=[0.0, 0.0, 2.0 * c**2, 0.0, 2.0 * c**2, 0.0], ic=ic, g=0.0, order=2, coef=[c]
+        )
 
-        def exact_wn(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:                                                       # Space-time exact matrix.
-            assert T_arr is not None                                                                                                    # Require discrete time vector.
-            return np.outer(np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.cos(omega * T_arr))                               # Outer product exact matrix.
+        def exact_wn(pts: np.ndarray, T_arr: Optional[np.ndarray]) -> np.ndarray:
+            assert T_arr is not None
+            return np.outer(
+                np.sin(np.pi * pts[:, 0]) * np.sin(np.pi * pts[:, 1]), np.cos(omega * T_arr)
+            )
 
-        return ProblemInstance(name, 2, dom, pde, False, (0.0, 0.3), exact_wn)                                                          # Return mixed Wave instance.
+        return ProblemInstance(name, 2, dom, pde, False, (0.0, 0.3), exact_wn)
 
-    raise ValueError(f"Unknown benchmark problem '{name}'. Valid problems: {PROBLEM_NAMES}.")                                           # Reject unknown PDE name.
+    raise ValueError(f"Unknown benchmark problem '{name}'. Valid problems: {PROBLEM_NAMES}.")

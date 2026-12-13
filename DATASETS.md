@@ -2,15 +2,15 @@
 
 # Benchmark Datasets
 
-*Real-world irregular geographic point clouds generated with mGFD v0.13.0*
+*Real-world irregular geographic point clouds generated with mGFD v0.13.1*
 
 </div>
 
-The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD v0.13.0`. The 20 raw shoreline contours are tracked in `data/`, while all 100 pre-generated clouds and Scale 2 visual assets are archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)) and restored via `python3 codes/download_data.py`.
+The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD`. The 20 raw shoreline contours are tracked in `data/`, while all 100 pre-generated clouds and Scale 2 visual assets are archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)) and restored via `python3 codes/download_data.py`.
 
 ## 1. Geographic Regions
 
-All 20 lakes carry the exact same five discretization levels (Scales 1 through 5, totaling **100 point clouds**) and participate in the primary numerical benchmark. Five representative lakes are designated for curated Scale 2 visual assets (`results/showcase/`) and the four focused methodological studies (radial weight kernels, Biharmonic operators, $h$-adaptivity, and multi-solver AMG scaling): **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**.
+All 20 lakes carry the exact same five discretization levels (Scales 1 through 5, totaling **100 point clouds**) and participate in the primary numerical benchmark. Five representative lakes are designated for curated Scale 2 visual assets (`results/showcase/`) and the three focused methodological studies (Biharmonic operators, $h$-adaptivity, and multi-solver AMG scaling): **Zirahuen**, **Patzcuaro**, **Huron**, **Titicaca**, and **Ness**.
 
 | Region Name | Abbreviation | Location | Geometric Features | Role |
 | :--- | :---: | :--- | :--- | :--- |
@@ -74,7 +74,7 @@ Exact counts recorded in [manifest.json](data/manifest.json) for all 100 generat
 
 ## 3. Directory Layout and Cloud Format
 
-Each geographic folder under `research/data/<Region>/` contains the source contour file (`<Slug>_contours.csv`), a silhouette reference image, and numbered scale directories `1/` through `5/`. Inside each scale directory, only two files are stored: the numeric point cloud (`<Slug>_cloud.csv`) and its high-resolution preview (`<Slug>_cloud.png`). Heavy `.svg` vector exports are omitted, keeping the full 100-cloud repository footprint at 121 MB.
+Each geographic folder under `data/<Region>/` contains the source contour file (`<Slug>_contours.csv`), a silhouette reference image, and numbered scale directories `1/` through `5/`. Inside each scale directory, only two files are stored: the numeric point cloud (`<Slug>_cloud.csv`) and its high-resolution preview (`<Slug>_cloud.png`). Heavy `.svg` vector exports are omitted, keeping the full 100-cloud repository footprint at 121 MB.
 
 Every `<Slug>_cloud.csv` file stores an $m \times 3$ matrix with columns `[x, y, flag]`, where `flag = 0` marks interior nodes, `flag = 1` marks outer perimeter boundary nodes, and `flag = 2` marks internal island boundaries. No connectivity table or triangle mesh is stored on disk. Neighbor stars are constructed dynamically in memory via Numba-accelerated KD-trees (`compute_neighbors` and `compute_upwind_neighbors`), taking less than $0.05\,\text{s}$ even at Scale 5.
 
@@ -85,31 +85,30 @@ The master metadata file [manifest.json](data/manifest.json) records for every c
 All 100 clouds and `manifest.json` can be reproduced deterministically from the base contour CSVs in under nine minutes on a multi-core workstation (or updated incrementally with `--no-clean`):
 
 ```bash
-python3 research/codes/generate_datasets.py --workers 6
+python3 codes/generate_datasets.py --workers 6
 ```
 
-Loading any cloud into the `mGFD v0.13.0` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
+Loading any cloud into the `mGFD v0.13.1` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
 
 ```python
 import numpy as np
 from mGFD import Cloud, Dirichlet, PDE, Solver
 
 # 1. Load an unstructured lake cloud (Scales 1 through 5 available for all 20 lakes)
-cloud = Cloud.from_file("research/data/Patzcuaro/5/Patzcuaro_cloud.csv")
-print(f"Nodes: {cloud.num_nodes} (interior={np.sum(cloud.interior_mask)}, boundary={np.sum(cloud.boundary_mask)})")
+cloud = Cloud.from_file("data/Patzcuaro/5/Patzcuaro_cloud.csv")
+print(f"Nodes: {len(cloud)} (interior={np.sum(cloud.interior_mask)}, boundary={np.sum(cloud.boundary_mask)})")
 
 # 2. Define exact boundary data and Poisson PDE: u_xx + u_yy = 10 * exp(2x + y)
 phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)
 src = lambda x, y: 10.0 * np.exp(2.0 * x + y)
 domain = cloud.set_boundary(Dirichlet(phi))
-pde = PDE(operator=[0.0, 0.0, 2.0, 0.0, 2.0, 0.0], source=src, order=0)
+pde = PDE.poisson(source=src)
 
-# 3. Solve with 4th-order Wendland C4 stencils and NativeAMG (switch device="cuda" for GPU)
+# 3. Solve with 4th-order Taylor stencils and NativeAMG (switch device="cuda" for GPU)
 solver = Solver(
     domain=domain,
     pde=pde,
     spatial_order=4,
-    weight_kernel="wendland_c4",
     linear_solver="amg",
     device="cpu",
 )

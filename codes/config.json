@@ -41,42 +41,30 @@
     ],
     "benchmark_configs": [
         {
-            "id": "o2_unweighted_spsolve",
+            "id": "o2_spsolve",
             "spatial_order": 2,
             "nvec": 16,
-            "weight_kernel": "unweighted",
             "linear_solver": "spsolve",
             "devices": ["cpu"]
         },
         {
-            "id": "o2_wendland_c4_spsolve",
+            "id": "o2_amg",
             "spatial_order": 2,
             "nvec": 16,
-            "weight_kernel": "wendland_c4",
-            "linear_solver": "spsolve",
-            "devices": ["cpu"]
-        },
-        {
-            "id": "o2_wendland_c4_amg",
-            "spatial_order": 2,
-            "nvec": 16,
-            "weight_kernel": "wendland_c4",
             "linear_solver": "amg",
             "devices": ["cpu", "cuda"]
         },
         {
-            "id": "o4_wendland_c4_spsolve",
+            "id": "o4_spsolve",
             "spatial_order": 4,
             "nvec": 25,
-            "weight_kernel": "wendland_c4",
             "linear_solver": "spsolve",
             "devices": ["cpu"]
         },
         {
-            "id": "o4_wendland_c4_amg",
+            "id": "o4_amg",
             "spatial_order": 4,
             "nvec": 25,
-            "weight_kernel": "wendland_c4",
             "linear_solver": "amg",
             "devices": ["cpu", "cuda"]
         }

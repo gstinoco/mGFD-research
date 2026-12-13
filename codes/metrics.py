@@ -37,84 +37,88 @@ Last Modification:
     December, 2026.
 """
 
-## Library importation.
-from typing import Dict, Sequence                                                                                                       # Type hinting.
-import numpy as np                                                                                                                      # Numerical operations.
+from typing import Dict, Sequence
 
-from mGFD.utils import poly_area                                                                                                        # Shoelace polygon area helper.
+import numpy as np
 
-def compute_local_areas(p: np.ndarray, vec: np.ndarray) -> np.ndarray:                                                                  # Angularly sorted star areas.
+from mGFD.utils import poly_area
+
+
+def compute_local_areas(p: np.ndarray, vec: np.ndarray) -> np.ndarray:
     """
     compute_local_areas
     Compute local polygon area weights around each node by angularly sorting its valid
     neighbor ring before applying the shoelace formula.
     """
-    p_arr   = np.asarray(p, dtype=np.float64)                                                                                           # Coordinate array (m, 2/3).
-    vec_arr = np.asarray(vec, dtype=np.int64)                                                                                           # Neighbor matrix (m, nvec).
-    m       = p_arr.shape[0]                                                                                                            # Node count.
-    areas   = np.zeros(m, dtype=np.float64)                                                                                             # Per-node area weights.
+    p_arr = np.asarray(p, dtype=np.float64)
+    vec_arr = np.asarray(vec, dtype=np.int64)
+    m = p_arr.shape[0]
+    areas = np.zeros(m, dtype=np.float64)
 
-    for i in range(m):                                                                                                                  # Evaluate each star polygon.
-        nbrs = vec_arr[i][vec_arr[i] >= 0]                                                                                              # Strip -1 padding slots.
-        if len(nbrs) < 3:                                                                                                               # Require at least 3 neighbors.
-            continue                                                                                                                    # Leave area at 0.
-        dx    = p_arr[nbrs, 0] - p_arr[i, 0]                                                                                            # Relative X offsets.
-        dy    = p_arr[nbrs, 1] - p_arr[i, 1]                                                                                            # Relative Y offsets.
-        order = np.argsort(np.arctan2(dy, dx))                                                                                          # Counter-clockwise angular sort.
-        ring  = nbrs[order]                                                                                                             # Ordered perimeter indices.
-        areas[i] = poly_area(p_arr[ring, 0], p_arr[ring, 1])                                                                            # Compute local star area.
+    for i in range(m):
+        nbrs = vec_arr[i][vec_arr[i] >= 0]
+        if len(nbrs) < 3:
+            continue
+        dx = p_arr[nbrs, 0] - p_arr[i, 0]
+        dy = p_arr[nbrs, 1] - p_arr[i, 1]
+        order = np.argsort(np.arctan2(dy, dx))
+        ring = nbrs[order]
+        areas[i] = poly_area(p_arr[ring, 0], p_arr[ring, 1])
 
-    return areas                                                                                                                        # Return per-node area vector.
+    return areas
 
-def compute_error_metrics(p: np.ndarray, vec: np.ndarray, u_ap: np.ndarray,                                                             # Unified stationary/transient errors.
-                          u_ex: np.ndarray) -> Dict[str, float]:                                                                        # Return error metrics dict.
+
+def compute_error_metrics(
+    p: np.ndarray, vec: np.ndarray, u_ap: np.ndarray, u_ex: np.ndarray
+) -> Dict[str, float]:
     """
     compute_error_metrics
     Compute standardized unweighted RMSE, area-weighted RMSE, L_inf max absolute error,
     and relative L_2 error for 1D stationary or 2D transient solutions.
     """
-    ap   = np.squeeze(np.asarray(u_ap, dtype=np.float64))                                                                               # Approximate solution array.
-    ex   = np.squeeze(np.asarray(u_ex, dtype=np.float64))                                                                               # Analytical reference array.
-    diff = ap - ex                                                                                                                      # Pointwise error field.
-    area = compute_local_areas(p, vec)                                                                                                  # Local polygon area weights.
+    ap = np.squeeze(np.asarray(u_ap, dtype=np.float64))
+    ex = np.squeeze(np.asarray(u_ex, dtype=np.float64))
+    diff = ap - ex
+    area = compute_local_areas(p, vec)
 
-    if ap.ndim == 1:                                                                                                                    # Stationary snapshot branch.
-        rmse      = float(np.sqrt(np.mean(diff**2)))                                                                                    # Standard unweighted RMSE.
-        area_rmse = float(np.sqrt(np.mean((diff**2) * area)))                                                                           # Area-weighted RMSE.
-        max_abs   = float(np.max(np.abs(diff)))                                                                                         # L_inf error norm.
-        ex_norm   = float(np.linalg.norm(ex))                                                                                           # Reference L_2 norm.
-        rel_l2    = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0                                                     # Relative L_2 error.
-        return {                                                                                                                        # Stationary metrics payload.
-            "rmse": rmse,                                                                                                               # Unweighted RMSE.
-            "area_rmse": area_rmse,                                                                                                     # Area-weighted RMSE.
-            "final_rmse": rmse,                                                                                                         # Final-state RMSE alias.
-            "max_abs_error": max_abs,                                                                                                   # Peak absolute error.
-            "rel_l2_error": rel_l2,                                                                                                     # Relative L_2 error.
-        }                                                                                                                               # End stationary metrics.
+    if ap.ndim == 1:
+        rmse = float(np.sqrt(np.mean(diff**2)))
+        area_rmse = float(np.sqrt(np.mean((diff**2) * area)))
+        max_abs = float(np.max(np.abs(diff)))
+        ex_norm = float(np.linalg.norm(ex))
+        rel_l2 = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0
+        return {
+            "rmse": rmse,
+            "area_rmse": area_rmse,
+            "final_rmse": rmse,
+            "max_abs_error": max_abs,
+            "rel_l2_error": rel_l2,
+        }
 
-    per_step_rmse      = np.sqrt(np.mean(diff**2, axis=0))                                                                              # Per-step unweighted RMSE.
-    per_step_area_rmse = np.sqrt(np.mean((diff**2) * area[:, None], axis=0))                                                            # Per-step area-weighted RMSE.
-    ex_norm            = float(np.linalg.norm(ex))                                                                                      # Global space-time reference norm.
-    rel_l2             = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0                                                # Global space-time relative L_2.
+    per_step_rmse = np.sqrt(np.mean(diff**2, axis=0))
+    per_step_area_rmse = np.sqrt(np.mean((diff**2) * area[:, None], axis=0))
+    ex_norm = float(np.linalg.norm(ex))
+    rel_l2 = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0
 
-    return {                                                                                                                            # Transient metrics payload.
-        "rmse": float(np.mean(per_step_rmse)),                                                                                          # Time-averaged unweighted RMSE.
-        "area_rmse": float(np.mean(per_step_area_rmse)),                                                                                # Time-averaged area RMSE.
-        "final_rmse": float(per_step_rmse[-1]),                                                                                         # Final time-step RMSE.
-        "max_abs_error": float(np.max(np.abs(diff))),                                                                                   # Peak space-time absolute error.
-        "rel_l2_error": rel_l2,                                                                                                         # Space-time relative L_2 error.
-    }                                                                                                                                   # End transient metrics.
+    return {
+        "rmse": float(np.mean(per_step_rmse)),
+        "area_rmse": float(np.mean(per_step_area_rmse)),
+        "final_rmse": float(per_step_rmse[-1]),
+        "max_abs_error": float(np.max(np.abs(diff))),
+        "rel_l2_error": rel_l2,
+    }
 
-def compute_convergence_order(h_values: Sequence[float], errors: Sequence[float]) -> float:                                             # Empirical log-log convergence slope.
+
+def compute_convergence_order(h_values: Sequence[float], errors: Sequence[float]) -> float:
     """
     compute_convergence_order
     Estimate empirical spatial convergence order p via least-squares fit of
     log(error) = p * log(h) + c over positive finite error entries.
     """
-    h_arr = np.asarray(h_values, dtype=np.float64)                                                                                      # Spacing vector.
-    e_arr = np.asarray(errors, dtype=np.float64)                                                                                        # Error vector.
-    valid = (h_arr > 0.0) & (e_arr > 0.0) & np.isfinite(h_arr) & np.isfinite(e_arr)                                                     # Valid positive entries mask.
-    if int(np.sum(valid)) < 2:                                                                                                          # Require at least two scales.
-        return float("nan")                                                                                                             # Insufficient points for slope.
-    slope, _ = np.polyfit(np.log(h_arr[valid]), np.log(e_arr[valid]), 1)                                                                # Linear fit in log-log space.
-    return float(slope)                                                                                                                 # Return empirical order p.
+    h_arr = np.asarray(h_values, dtype=np.float64)
+    e_arr = np.asarray(errors, dtype=np.float64)
+    valid = (h_arr > 0.0) & (e_arr > 0.0) & np.isfinite(h_arr) & np.isfinite(e_arr)
+    if int(np.sum(valid)) < 2:
+        return float("nan")
+    slope, _ = np.polyfit(np.log(h_arr[valid]), np.log(e_arr[valid]), 1)
+    return float(slope)

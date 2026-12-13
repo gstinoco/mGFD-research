@@ -1,8 +1,8 @@
 <div align="center">
 
-# Mathematical Methodology: mGFD v0.13.0
+# Mathematical Methodology: mGFD v0.13.1
 
-*Meshless Generalized Finite Difference operators, smooth radial kernels, fourth-order reconstruction, adaptivity, and Algebraic Multigrid*
+*Meshless Generalized Finite Difference operators, fourth-order reconstruction, adaptivity, and Algebraic Multigrid*
 
 </div>
 
@@ -34,7 +34,7 @@ For a function $u \in C^3(\bar{\Omega})$ with third partial derivatives locally 
 
 $$u(p_j) = u(p_i) + \Delta x_j u_x(p_i) + \Delta y_j u_y(p_i) + \frac{\Delta x_j^2}{2} u_{xx}(p_i) + \Delta x_j \Delta y_j u_{xy}(p_i) + \frac{\Delta y_j^2}{2} u_{yy}(p_i) + R_j,$$
 
-where the remainder satisfies $`|R_j| \le \frac{1}{6} M_3 h_i^3`$ and $`h_i = \max_{1 \le j \le n_i} \|p_j - p_i\|_2`$ is the stencil radius. Substituting this expansion into $L_0 u(p_i)$ and equating the coefficients of $u$ and its first five partial derivatives to those of $L u(p_i)$ produces a $5 \times n_i$ consistency system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ for the neighbor weights $`\boldsymbol{\Gamma} = (\Gamma_1, \dots, \Gamma_{n_i})^T`$:
+where the remainder satisfies $`|R_j| \le \frac{1}{6} M_3 h_i^3`$ and $`h_i = \max_{1 \le j \le n_i} \|p_j - p_i\|_2`$ is the stencil radius. Substituting this expansion into $L_0 u(p_i)$ and equating the coefficients of $u$ and its first five partial derivatives to those of $L u(p_i)$ produces a $5 \times n_i$ consistency system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ for the neighbor coefficients $`\boldsymbol{\Gamma} = (\Gamma_1, \dots, \Gamma_{n_i})^T`$:
 
 ```math
 \begin{pmatrix}
@@ -60,7 +60,7 @@ B(p_i) \\
 \end{pmatrix}.
 ```
 
-Once $\boldsymbol{\Gamma}$ is computed, the central weight follows directly from the zero-order identity:
+Once $\boldsymbol{\Gamma}$ is computed, the central coefficient follows directly from the zero-order identity:
 
 $$\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j.$$
 
@@ -72,50 +72,37 @@ $$\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j.$$
 
 For the linear system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ to admit a consistent solution, the $5 \times n_i$ matrix $M$ must have full row rank 5. Geometrically, this means the neighbor nodes cannot be collinear and cannot all lie on a single quadratic curve (circle, ellipse, parabola, hyperbola, or pair of lines) passing through $p_i$. Choosing $n_i > 5$ (typically $n_i = 16$ at second order) makes the system underdetermined and provides angular redundancy on irregular point clouds.
 
-## 2. Dimensionless Scaling, Radial Weight Kernels, and M-Matrix Stability
+## 2. Dimensionless Row Scaling and Moore-Penrose Pseudoinverse
 
-When node spacing $h_i \ll 1$, powers of $\Delta x_j$ and $\Delta y_j$ span different orders of magnitude and inflate the condition number of $M$. To eliminate scale-dependent ill-conditioning, `mGFD` normalizes local coordinates by the support radius $R = 1.2\,h_i$:
+When node spacing $h_i \ll 1$, powers of $\Delta x_j$ and $\Delta y_j$ span different orders of magnitude and inflate the condition number of $M$. To eliminate scale-dependent ill-conditioning, `mGFD` normalizes local neighbor offsets by the star radius $r_{\max} = \max_{1 \le j \le n_i} \|p_j - p_i\|_2$:
 
-$$\bar{x}_j = \frac{\Delta x_j}{R}, \qquad \bar{y}_j = \frac{\Delta y_j}{R}, \qquad q_j = \frac{\sqrt{\Delta x_j^2 + \Delta y_j^2}}{R} \in (0, 1).$$
+$$\hat{x}_j = \frac{\Delta x_j}{r_{\max}}, \qquad \hat{y}_j = \frac{\Delta y_j}{r_{\max}}.$$
 
-The scaled consistency matrix $\bar{M}$ has a bounded condition number independent of physical scale from $h = 10^{-3}$ to $h = 10^3$. Physical stencil weights are recovered after solving by multiplying each derivative slot by $R^{-1}$ or $R^{-2}$.
+Writing the consistency equations in dimensionless coordinates produces the row-scaled system $\hat{M} \boldsymbol{\Gamma} = \hat{\boldsymbol{\beta}}$, where each derivative entry in $\boldsymbol{\beta}$ is scaled by $r_{\max}^{-1}$ (first derivatives) or $r_{\max}^{-2}$ (second derivatives). The scaled matrix $\hat{M}$ has a bounded condition number independent of physical scale across arbitrary domain dimensions.
 
-Because $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ is underdetermined, infinitely many consistent stencils exist. In the original unweighted mGFD scheme, the Moore-Penrose pseudoinverse $\boldsymbol{\Gamma} = M^+ \boldsymbol{\beta}$ selects the minimum Euclidean-norm solution, assigning comparable influence to near and far neighbors. On irregular clouds, distant neighbors carry much larger $\mathcal{O}(r_j^3)$ Taylor remainders and degrade local accuracy.
+Because $\hat{M} \boldsymbol{\Gamma} = \hat{\boldsymbol{\beta}}$ is underdetermined for $n_i > 5$, `mGFD` computes the unique minimum Euclidean-norm solution directly through the Moore-Penrose SVD pseudoinverse:
 
-Starting in `mGFD v0.13.0`, the underdetermined constraint is solved with a diagonal radial weight matrix $W = \operatorname{diag}(w_1, \dots, w_{n_i})$ normalized so $\max_j w_j = 1$. Writing $\boldsymbol{\Gamma} = W \mathbf{z}$ and minimizing $\|\mathbf{z}\|_2$ subject to $(M W) \mathbf{z} = \boldsymbol{\beta}$ penalizes distant neighbors smoothly while preserving exact polynomial reproduction:
+$$\boldsymbol{\Gamma} = \hat{M}^+ \hat{\boldsymbol{\beta}} = \arg\min_{\hat{M}\boldsymbol{\Gamma} = \hat{\boldsymbol{\beta}}} \|\boldsymbol{\Gamma}\|_2.$$
 
-$$\min_{\boldsymbol{\Gamma}} \sum_{j=1}^{n_i} \frac{\Gamma_j^2}{w_j} \quad \text{subject to} \quad M \boldsymbol{\Gamma} = \boldsymbol{\beta}.$$
-
-Six radial weight kernels are available in `mGFD.spatial`:
-
-| Kernel | Formula $w(q)$ for $q = r_j / R \in [0, 1)$ | Smoothness at $q = 1$ |
-| :--- | :--- | :--- |
-| `unweighted` | $w(q) = 1$ | Constant (original baseline) |
-| `inverse_distance` | $w(q) = 1 / (q^2 + 10^{-6})$ | Singular at $q \to 0$, non-zero at $q = 1$ |
-| `wendland_c2` | $w(q) = (1 - q)_+^4 (4q + 1)$ | $C^2$ compact support |
-| `wendland_c4` | $w(q) = (1 - q)_+^6 (\frac{35}{3} q^2 + 6q + 1)$ | $C^4$ compact support |
-| `cubic_spline` | Piecewise cubic B-spline on $[0, 1)$ | $C^2$ compact support |
-| `quartic_spline` | $w(q) = (1 - q)_+^3 (3q + 1)$ | $C^2$ compact support |
-
-For positive diffusive and elliptic operators ($A \ge 0$, $C \ge 0$, $B = 0$, $A + C > 0$) at second order, `mGFD` enforces $\Gamma_j \ge 0$ for all $j \ge 1$ via weighted Non-Negative Least Squares (NNLS) whenever a positive solution exists. Non-negative off-diagonal weights imply $\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j \le 0$ (for $F \le 0$), so the global sparse matrix satisfies the discrete maximum principle and stays free of spurious interior extrema.
+This direct, parameter-free formulation requires no user-tuned shape parameters, keeps stencil assembly fast, and reproduces quadratic polynomials (at `spatial_order=2`) and quartic polynomials (at `spatial_order=4`) to machine precision across general elliptic, parabolic, hyperbolic, and mixed-derivative operators.
 
 ## 3. Fourth-Order Spatial Stencils ($`O(h^4)`$) and Biharmonic Operators
 
-Second-order stencils reproduce polynomials up to degree 2 and converge at rate $\mathcal{O}(h^2)$. Setting `spatial_order=4` extends the local Taylor expansion to degree 4, incorporating all 14 non-constant 2D monomials (2 linear, 3 quadratic, 4 cubic, and 5 quartic):
+Second-order stencils reproduce polynomials up to degree 2. Setting `spatial_order=4` extends the local Taylor expansion to degree 4, incorporating all 14 non-constant 2D monomials (2 linear, 3 quadratic, 4 cubic, and 5 quartic):
 
-$$\mathbf{m}(\bar{x}_j, \bar{y}_j) = \left(\bar{x}_j, \bar{y}_j, \tfrac{1}{2}\bar{x}_j^2, \bar{x}_j \bar{y}_j, \tfrac{1}{2}\bar{y}_j^2, \tfrac{1}{6}\bar{x}_j^3, \dots, \tfrac{1}{24}\bar{y}_j^4\right)^T \in \mathbb{R}^{14}.$$
+$$\mathbf{m}(\hat{x}_j, \hat{y}_j) = \left(\hat{x}_j, \hat{y}_j, \tfrac{1}{2}\hat{x}_j^2, \hat{x}_j \hat{y}_j, \tfrac{1}{2}\hat{y}_j^2, \tfrac{1}{6}\hat{x}_j^3, \dots, \tfrac{1}{24}\hat{y}_j^4\right)^T \in \mathbb{R}^{14}.$$
 
-The $14 \times n_i$ scaled consistency system is solved using dimensionless weighted SVD with support radius $R = 1.25\,h_i$ and at least $n_i = 20$ quadrant-balanced neighbors (default $n_i = 25$).
+The $14 \times n_i$ row-scaled consistency system is solved via the same Moore-Penrose SVD pseudoinverse (scaling $k$-th derivatives by $r_{\max}^{-k}$) with at least $n_i = 20$ quadrant-balanced neighbors (default $n_i = 25$).
 
 ### The Lebesgue Stability Cascade
 
-Near sharp inlets or island tips, a fourth-order star can become geometrically one-sided. High-degree polynomial extrapolation on skewed nodes produces large alternating positive and negative weights, analogous to Runge's phenomenon in 1D interpolation. In a global PDE matrix, even a few such rows can create positive real eigenvalues and destabilize transient integration.
+Near sharp inlets or island tips, a fourth-order star can become geometrically one-sided. High-degree polynomial extrapolation on skewed nodes produces large alternating stencil coefficients, analogous to Runge's phenomenon in 1D interpolation. In a global PDE matrix, even a few such rows can create positive real eigenvalues and destabilize transient integration.
 
 To preserve fourth-order convergence in the interior without risking spectral blow-up near irregular boundaries, `mGFD` evaluates a local Lebesgue stability ratio on every diffusive or elliptic row:
 
 $$\Lambda_i = \frac{1}{|\Gamma_0|} \sum_{j=1}^{n_i} |\Gamma_j|.$$
 
-A row is accepted at order 4 only if $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$. If a boundary-adjacent star violates this condition, the solver drops that individual row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the positive M-matrix $`O(h^2)`$ stencil. Interior stars remain fourth order across almost the entire domain, keeping global errors at $\mathcal{O}(h^4)$ while ensuring $`\max \operatorname{Re}(\lambda) < 0`$.
+A row is accepted at order 4 only if $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$ (or a tighter $\Lambda_i \le 1.5$ on stars touching Neumann boundary nodes to prevent Schur-complement boundary feedback). If a boundary-adjacent star violates this condition, the solver drops that individual row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the second-order $`O(h^2)`$ SVD stencil. Interior stars remain fourth order across almost the entire domain, keeping global errors at $\mathcal{O}(h^4)$ while ensuring $`\max \operatorname{Re}(\lambda) < 0`$.
 
 ### Direct Fourth-Order Differential Operators
 
@@ -137,7 +124,7 @@ On a Neumann boundary node $p_i \in \Gamma_N$, the normal flux $\frac{\partial u
 
 $$\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta x_j = n_x, \qquad \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta y_j = n_y, \qquad \Gamma_0^{(\hat{n})} = -\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})}.$$
 
-The zero-sum property $\Gamma_0^{(\hat{n})} + \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} = 0$ guarantees that any constant field has zero discrete normal flux. When assembling Neumann boundary rows, neighboring nodes that also belong to $\Gamma_N$ receive a $1000\times$ distance penalty in the directional weight calculation so that boundary fluxes couple directly into the interior field and never form isolated boundary-to-boundary loops.
+The zero-sum property $\Gamma_0^{(\hat{n})} + \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} = 0$ guarantees that any constant field has zero discrete normal flux. When assembling Neumann boundary rows, neighboring nodes that also belong to $\Gamma_N$ are excluded or penalized in the inward-ray selection so that boundary fluxes couple directly into the interior field and never form isolated boundary-to-boundary loops.
 
 When a stationary elliptic problem has purely Neumann boundary conditions ($\Gamma_D = \emptyset$), adding any constant $c \in \mathbb{R}$ to $u$ leaves both $L u$ and $\frac{\partial u}{\partial \hat{n}}$ unchanged. The matrix $K$ therefore has a one-dimensional nullspace spanned by the constant vector $\mathbf{1}$. `mGFD` removes this ambiguity by pinning one reference potential, $u(p_0) = 0$, replacing row 0 with an identity equation so the global system becomes non-singular.
 
@@ -151,7 +138,7 @@ In advection-dominated transport, central stencils produce spurious spatial osci
   <sub><em>Fig 3. Upstream neighbor selection relative to the local velocity vector.</em></sub>
 </div>
 
-Discretizing a second-order diffusion term on a strictly one-sided upstream star, however, destroys positive NNLS solvability and inflates diffusive truncation errors. `mGFD v0.13.0` resolves this through **operator-split upwinding** (`assemble_operator_matrix`). The spatial operator is decomposed into two physical pieces:
+Discretizing a second-order diffusion term on a strictly one-sided upstream star, however, inflates diffusive truncation errors and weakens angular conditioning. `mGFD` resolves this through **operator-split upwinding** (`assemble_operator_matrix`). The spatial operator is decomposed into two physical pieces:
 
 $$L u = \underbrace{(A u_{xx} + B u_{xy} + C u_{yy} + F u)}_{\text{isotropic balanced star}} + \underbrace{(D u_x + E u_y)}_{\text{upstream upwind star}}.$$
 
@@ -175,13 +162,13 @@ $$K = K_{\text{sym}} + K_{\text{skew}}, \qquad K_{\text{skew}} = \frac{1}{2}(K -
 
 In an undamped wave equation, $K_{\text{skew}}$ creates a non-zero discrete energy rate $`\frac{dE}{dt} = \mathbf{u}_t^T K_{\text{skew}} \mathbf{u} \ne 0`$. Eigenvalues acquire imaginary parts, and centered time integrators can push amplification roots outside the unit circle.
 
-At second order (`spatial_order=2`), `mGFD` eliminates this instability via **Conservative Laplacian Symmetrization**. Taking the non-negative off-diagonal entries $W = \max(0, K_{\text{off}})$, the symmetrized matrix is built as
+At second order (`spatial_order=2`), `mGFD` eliminates this instability via **Conservative Laplacian Symmetrization**. Symmetrizing the positive off-diagonal entries of the interior-interior block $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while preserving 100% of the interior-to-boundary coupling $K_{\Omega\Gamma}$ gives:
 
-$$W_{\text{sym}} = \frac{1}{2}(W + W^T), \qquad D_{ii} = -\sum_{j \ne i} (W_{\text{sym}})_{ij}, \qquad K_{\text{cons}} = W_{\text{sym}} + \operatorname{diag}(D).$$
+$$G_{\Omega\Omega,\text{sym}} = \frac{1}{2}(G_{\Omega\Omega} + G_{\Omega\Omega}^T), \qquad D_{ii} = -\sum_{j \in \Omega, j \ne i} (G_{\Omega\Omega,\text{sym}})_{ij} - \sum_{j \in \Gamma} (K_{\Omega\Gamma})_{ij}, \qquad K_{\Omega\Omega} = G_{\Omega\Omega,\text{sym}} + \operatorname{diag}(D).$$
 
-The matrix $K_{\text{cons}}$ is strictly symmetric negative semi-definite ($`K_{\text{cons}} = K_{\text{cons}}^T \le 0`$), so all eigenvalues are real and non-positive. At fourth order (`spatial_order=4`), outer-ring weights are intentionally signed and cannot be clipped to $W \ge 0$; `mGFD` automatically bypasses edge clipping and relies on the smooth Wendland kernel plus the Lebesgue stability cascade.
+The active interior block $K_{\Omega\Omega}$ is strictly symmetric negative semi-definite ($`K_{\Omega\Omega} = K_{\Omega\Omega}^T \le 0`$), so all eigenvalues are real and non-positive. At fourth order (`spatial_order=4`), outer-ring coefficients carry alternating signs and cannot be clipped without losing fourth-order consistency; `mGFD` automatically bypasses clipping and relies on the Lebesgue stability cascade.
 
-Time integration uses the Newmark-β and Hilber-Hughes-Taylor ($\alpha$) family with optional physical damping $\eta u_t$:
+Time integration uses the exact $(u, v, a)$ Newmark-β and Hilber-Hughes-Taylor ($\alpha$, default $\alpha = 0.0$) family with optional physical damping $\eta u_t$:
 
 $$u^{n+1} = u^n + \Delta t \, v^n + \Delta t^2 \left[\left(\frac{1}{2} - \beta\right) a^n + \beta a^{n+1}\right], \qquad v^{n+1} = v^n + \Delta t \left[(1 - \gamma) a^n + \gamma a^{n+1}\right].$$
 
@@ -226,7 +213,7 @@ Solutions with sharp localized peaks or steep internal layers waste degrees of f
 
 ### Preconditioned Krylov Solvers and `NativeAMG`
 
-Direct sparse LU factorization scales superlinearly in memory and time on large 2D clouds, especially at `spatial_order=4` where each row has ~25 non-zeros. `mGFD v0.13.0` includes preconditioned Krylov solvers (`cg`, `bicgstab`, `gmres`) with `jacobi`, `ilu`, and Algebraic Multigrid (`amg`) preconditioners on both CPU and CUDA GPU.
+Direct sparse LU factorization scales superlinearly in memory and time on large 2D clouds, especially at `spatial_order=4` where each row has ~25 non-zeros. `mGFD` includes preconditioned Krylov solvers (`cg`, `bicgstab`, `gmres`) with `jacobi`, `ilu`, and Algebraic Multigrid (`amg`) preconditioners on both CPU and CUDA GPU.
 
 Inside `LinearSystemSolver`, Dirichlet identity rows are eliminated algebraically before iteration, and every remaining interior row is sign-normalized ($D_s A x = D_s b$) to maintain a positive diagonal. `NativeAMG` builds a multilevel V-cycle hierarchy using Numba-compiled 3-pass uncoupled greedy aggregation. To classify operator symmetry automatically across all PDE classes, `NativeAMG` measures the scale-invariant diagonal-normalized asymmetry:
 

@@ -1,5 +1,5 @@
 # Standalone research and benchmark dependencies for mGFD-research (Python >= 3.10)
-mGFD>=0.13.0
+mGFD>=0.13.1
 pandas>=2.0
 # Optional GPU acceleration (install the wheel matching your local CUDA toolkit):
 # cupy-cuda12x

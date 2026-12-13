@@ -25,46 +25,45 @@ Last Modification:
     December, 2026.
 """
 
-## Library importation.
-import argparse                                                                                                                         # Command-line argument parsing.
-import hashlib                                                                                                                          # Checksum verification.
-import json                                                                                                                             # Zenodo REST JSON decoding.
-import os                                                                                                                               # Environment variable lookup.
-import subprocess                                                                                                                       # Local regeneration fallback.
-import sys                                                                                                                              # Active Python interpreter path.
-import tarfile                                                                                                                          # Safe gzipped tar extraction.
-import tempfile                                                                                                                         # Temporary download staging.
-import urllib.request                                                                                                                   # Stdlib HTTP download client.
-from pathlib import Path                                                                                                                # Cross-platform path handling.
-from typing import List                                                                                                                 # Static type annotations.
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+from typing import List
 
-_CODES_DIR            = Path(__file__).resolve().parent                                                                                 # codes/ directory.
-_RESEARCH_DIR         = _CODES_DIR.parent                                                                                               # Benchmarks repository root.
-DEFAULT_ZENODO_RECORD = "24913186"                                                                                                      # Zenodo concept record ID.
+_CODES_DIR = Path(__file__).resolve().parent
+_RESEARCH_DIR = _CODES_DIR.parent
+DEFAULT_ZENODO_RECORD = "24913186"
 
 
-def _file_digest(path: Path, algo: str) -> str:                                                                                         # Compute hex file digest.
+def _file_digest(path: Path, algo: str) -> str:
     """Compute a streaming cryptographic digest (md5 or sha256) for a local file."""
-    h = hashlib.new(algo)                                                                                                               # Instantiate requested hasher.
-    with path.open("rb") as f:                                                                                                          # Stream file in 1 MiB blocks.
-        for chunk in iter(lambda: f.read(1 << 20), b""):                                                                                # Read next block.
-            h.update(chunk)                                                                                                             # Update hash state.
-    return h.hexdigest()                                                                                                                # Return lowercase hex string.
+    h = hashlib.new(algo)
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
-def extract_tar_safely(archive_path: Path, dest_dir: Path) -> int:                                                                      # Safe tar.gz extraction.
+def extract_tar_safely(archive_path: Path, dest_dir: Path) -> int:
     """Extract a tar archive into dest_dir while rejecting absolute or parent-escaping paths."""
-    resolved_dest = dest_dir.resolve()                                                                                                  # Canonical destination root.
-    extracted     = 0                                                                                                                   # Extracted member counter.
-    with tarfile.open(archive_path, "r:gz") as tf:                                                                                      # Open gzipped tar archive.
-        members = tf.getmembers()                                                                                                       # Inspect all entries first.
-        for member in members:                                                                                                          # Validate every archive path.
-            target = (resolved_dest / member.name).resolve()                                                                            # Resolve candidate output path.
-            if not str(target).startswith(str(resolved_dest) + os.sep) and target != resolved_dest:                                     # Reject directory traversal.
-                raise ValueError(f"Unsafe path in archive {archive_path.name}: {member.name}")                                          # Abort on malicious entry.
-        tf.extractall(path=resolved_dest, members=members)                                                                              # Extract verified members.
-        extracted = len(members)                                                                                                        # Record count extracted.
-    return extracted                                                                                                                    # Return total members extracted.
+    resolved_dest = dest_dir.resolve()
+    extracted = 0
+    with tarfile.open(archive_path, "r:gz") as tf:
+        members = tf.getmembers()
+        for member in members:
+            target = (resolved_dest / member.name).resolve()
+            if not str(target).startswith(str(resolved_dest) + os.sep) and target != resolved_dest:
+                raise ValueError(f"Unsafe path in archive {archive_path.name}: {member.name}")
+        tf.extractall(path=resolved_dest, members=members)
+        extracted = len(members)
+    return extracted
 
 
 def download_from_zenodo(
@@ -72,88 +71,119 @@ def download_from_zenodo(
     dest_dir: Path,
     with_showcase: bool = False,
     verbose: bool = True,
-) -> List[Path]:                                                                                                                        # Download Zenodo archives.
+) -> List[Path]:
     """Download dataset (and optional showcase) archives from a Zenodo record ID."""
-    api_url = f"https://zenodo.org/api/records/{record_id.strip()}"                                                                     # Zenodo record metadata endpoint.
-    if verbose:                                                                                                                         # Log Zenodo lookup.
-        print(f"Fetching Zenodo metadata: {api_url}")                                                                                   # Print record URL.
+    api_url = f"https://zenodo.org/api/records/{record_id.strip()}"
+    if verbose:
+        print(f"Fetching Zenodo metadata: {api_url}")
 
-    req = urllib.request.Request(api_url, headers={"Accept": "application/json", "User-Agent": "mGFD-research/0.13.0"})                 # Standard API request headers.
-    with urllib.request.urlopen(req, timeout=30) as resp:                                                                               # Query Zenodo REST API.
-        payload = json.loads(resp.read().decode("utf-8"))                                                                               # Parse JSON record metadata.
+    req = urllib.request.Request(
+        api_url, headers={"Accept": "application/json", "User-Agent": "mGFD-research/0.13.1"}
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        payload = json.loads(resp.read().decode("utf-8"))
 
-    files = payload.get("files", [])                                                                                                    # File entries in Zenodo record.
-    if not files:                                                                                                                       # Guard empty Zenodo record.
-        raise RuntimeError(f"Zenodo record {record_id} lists no downloadable files.")                                                   # Fail clearly.
+    files = payload.get("files", [])
+    if not files:
+        raise RuntimeError(f"Zenodo record {record_id} lists no downloadable files.")
 
-    extracted_archives: List[Path] = []                                                                                                 # Track processed archives.
-    with tempfile.TemporaryDirectory(prefix="mgfd_zenodo_") as tmp:                                                                     # Clean temporary staging dir.
-        tmp_dir = Path(tmp)                                                                                                             # Path wrapper for temp dir.
-        for entry in files:                                                                                                             # Filter requested archives.
-            key = entry.get("key", "")                                                                                                  # Remote filename in Zenodo.
-            if not key.endswith(".tar.gz"):                                                                                             # Skip README/checksum text files.
-                continue                                                                                                                # Next record entry.
-            if "showcase" in key and not with_showcase:                                                                                 # Skip showcase unless requested.
-                continue                                                                                                                # Next record entry.
+    extracted_archives: List[Path] = []
+    with tempfile.TemporaryDirectory(prefix="mgfd_zenodo_") as tmp:
+        tmp_dir = Path(tmp)
+        for entry in files:
+            key = entry.get("key", "")
+            if not key.endswith(".tar.gz"):
+                continue
+            if "showcase" in key and not with_showcase:
+                continue
 
-            dl_url   = entry["links"]["self"]                                                                                           # Direct file download URL.
-            checksum = entry.get("checksum", "")                                                                                        # Format: 'md5:<hex>' or 'sha256:'.
-            local_gz = tmp_dir / key                                                                                                    # Temporary local tarball path.
+            dl_url = entry["links"]["self"]
+            checksum = entry.get("checksum", "")
+            local_gz = tmp_dir / key
 
-            if verbose:                                                                                                                 # Log download start.
-                print(f"Downloading {key} ...")                                                                                         # Print filename.
-            urllib.request.urlretrieve(dl_url, local_gz)                                                                                # Download archive to temp path.
+            if verbose:
+                print(f"Downloading {key} ...")
+            urllib.request.urlretrieve(dl_url, local_gz)
 
-            if ":" in checksum:                                                                                                         # Verify Zenodo integrity hash.
-                algo, expected = checksum.split(":", 1)                                                                                 # Split algorithm and hex digest.
-                actual         = _file_digest(local_gz, algo)                                                                           # Compute downloaded digest.
-                if actual.lower() != expected.lower():                                                                                  # Enforce exact checksum match.
-                    raise ValueError(f"Checksum mismatch for {key}: expected {expected}, got {actual}")                                 # Abort on corruption.
+            if ":" in checksum:
+                algo, expected = checksum.split(":", 1)
+                actual = _file_digest(local_gz, algo)
+                if actual.lower() != expected.lower():
+                    raise ValueError(
+                        f"Checksum mismatch for {key}: expected {expected}, got {actual}"
+                    )
 
-            n_items = extract_tar_safely(local_gz, dest_dir)                                                                            # Extract safely into dest_dir.
-            extracted_archives.append(Path(key))                                                                                        # Record extracted archive name.
-            if verbose:                                                                                                                 # Log extraction result.
-                print(f"Extracted {n_items} entries from {key} into {dest_dir}")                                                        # Print extracted count.
+            n_items = extract_tar_safely(local_gz, dest_dir)
+            extracted_archives.append(Path(key))
+            if verbose:
+                print(f"Extracted {n_items} entries from {key} into {dest_dir}")
 
-    if not extracted_archives:                                                                                                          # Guard unmatched filter.
-        raise RuntimeError(f"No matching .tar.gz archives found in Zenodo record {record_id}.")                                         # Fail clearly.
-    return extracted_archives                                                                                                           # Return extracted filenames.
+    if not extracted_archives:
+        raise RuntimeError(f"No matching .tar.gz archives found in Zenodo record {record_id}.")
+    return extracted_archives
 
 
-def main() -> None:                                                                                                                     # CLI entry point.
+def main() -> None:
     """Parse CLI flags to download Zenodo archives, extract local tarballs, or regenerate clouds."""
-    parser = argparse.ArgumentParser(description="Restore mGFD benchmark clouds from Zenodo, local archives, or raw lake contours.")    # CLI argument parser.
+    parser = argparse.ArgumentParser(
+        description="Restore mGFD benchmark clouds from Zenodo, local archives, or raw lake contours."
+    )
     parser.add_argument(
         "--zenodo-record",
         type=str,
         default=os.environ.get("MGFD_ZENODO_RECORD", DEFAULT_ZENODO_RECORD),
         help=f"Published Zenodo record ID (default: {DEFAULT_ZENODO_RECORD}, or set MGFD_ZENODO_RECORD).",
     )
-    parser.add_argument("--with-showcase", action="store_true", help="Also download the Scale 2 showcase media archive.")               # Optional showcase toggle.
-    parser.add_argument("--from-tar", type=Path, nargs="+", help="Extract one or more local .tar.gz archives.")                         # Local archive extraction path.
-    parser.add_argument("--regenerate", action="store_true", help="Regenerate all 100 clouds from the 20 bundled contours.")            # Offline regeneration flag.
-    parser.add_argument("--workers", type=int, default=4, help="Worker count passed to generate_datasets.py with --regenerate.")        # Parallel worker count.
-    parser.add_argument("--quiet", action="store_true", help="Suppress console progress output.")                                       # Quiet mode flag.
-    args = parser.parse_args()                                                                                                          # Parse CLI options.
+    parser.add_argument(
+        "--with-showcase",
+        action="store_true",
+        help="Also download the Scale 2 showcase media archive.",
+    )
+    parser.add_argument(
+        "--from-tar", type=Path, nargs="+", help="Extract one or more local .tar.gz archives."
+    )
+    parser.add_argument(
+        "--regenerate",
+        action="store_true",
+        help="Regenerate all 100 clouds from the 20 bundled contours.",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=4,
+        help="Worker count passed to generate_datasets.py with --regenerate.",
+    )
+    parser.add_argument("--quiet", action="store_true", help="Suppress console progress output.")
+    args = parser.parse_args()
 
-    if args.from_tar:                                                                                                                   # Extract user-supplied tarballs.
-        for tar_path in args.from_tar:                                                                                                  # Process each local archive.
-            n = extract_tar_safely(tar_path, _RESEARCH_DIR)                                                                             # Extract safely.
-            if not args.quiet:                                                                                                          # Log progress if verbose.
-                print(f"Extracted {n} entries from {tar_path} into {_RESEARCH_DIR}")                                                    # Print extracted count.
-        return                                                                                                                          # Done with local extraction.
+    if args.from_tar:
+        for tar_path in args.from_tar:
+            n = extract_tar_safely(tar_path, _RESEARCH_DIR)
+            if not args.quiet:
+                print(f"Extracted {n} entries from {tar_path} into {_RESEARCH_DIR}")
+        return
 
-    if args.regenerate:                                                                                                                 # Run offline dataset builder.
-        cmd = [sys.executable, str(_CODES_DIR / "generate_datasets.py"), "--workers", str(args.workers)]                                # Build regeneration command.
-        subprocess.run(cmd, check=True)                                                                                                 # Execute dataset generator.
-        return                                                                                                                          # Done regenerating.
+    if args.regenerate:
+        cmd = [
+            sys.executable,
+            str(_CODES_DIR / "generate_datasets.py"),
+            "--workers",
+            str(args.workers),
+        ]
+        subprocess.run(cmd, check=True)
+        return
 
-    if args.zenodo_record:                                                                                                              # Fetch from Zenodo record ID.
-        download_from_zenodo(args.zenodo_record, _RESEARCH_DIR, with_showcase=args.with_showcase, verbose=not args.quiet)               # Download and extract.
-        return                                                                                                                          # Done downloading.
+    if args.zenodo_record:
+        download_from_zenodo(
+            args.zenodo_record,
+            _RESEARCH_DIR,
+            with_showcase=args.with_showcase,
+            verbose=not args.quiet,
+        )
+        return
 
-    parser.error("Specify --zenodo-record <ID>, --from-tar <ARCHIVE>, or --regenerate.")                                                # Require an explicit action.
+    parser.error("Specify --zenodo-record <ID>, --from-tar <ARCHIVE>, or --regenerate.")
 
 
-if __name__ == "__main__":                                                                                                              # Direct script execution guard.
-    main()                                                                                                                              # Run CLI entry point.
+if __name__ == "__main__":
+    main()

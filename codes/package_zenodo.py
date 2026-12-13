@@ -23,39 +23,37 @@ Last Modification:
     December, 2026.
 """
 
-## Library importation.
-import argparse                                                                                                                         # Command-line argument parsing.
-import hashlib                                                                                                                          # SHA-256 digest computation.
-import os                                                                                                                               # Filesystem path helpers.
-import tarfile                                                                                                                          # Gzipped tar archive creation.
-from pathlib import Path                                                                                                                # Cross-platform path utilities.
-from typing import Dict, List                                                                                                           # Static type annotations.
+import argparse
+import hashlib
+import tarfile
+from pathlib import Path
+from typing import Dict, List
 
-_CODES_DIR    = Path(__file__).resolve().parent                                                                                         # research/codes/ directory.
-_RESEARCH_DIR = _CODES_DIR.parent                                                                                                       # research/ root directory.
-_REPO_ROOT    = _RESEARCH_DIR.parent                                                                                                    # Repository root directory.
+_CODES_DIR = Path(__file__).resolve().parent
+_RESEARCH_DIR = _CODES_DIR.parent
+_REPO_ROOT = _RESEARCH_DIR.parent
 
 
-def _sha256_file(path: Path) -> str:                                                                                                    # Compute SHA-256 hex digest.
+def _sha256_file(path: Path) -> str:
     """Return the lowercase SHA-256 hex digest of a file."""
-    h = hashlib.sha256()                                                                                                                # Streaming SHA-256 hasher.
-    with path.open("rb") as f:                                                                                                          # Read file in fixed chunks.
-        for chunk in iter(lambda: f.read(1 << 20), b""):                                                                                # 1 MiB read blocks.
-            h.update(chunk)                                                                                                             # Accumulate digest state.
-    return h.hexdigest()                                                                                                                # Return hex string.
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
-def _write_deterministic_tar(archive_path: Path, base_dir: Path, files: List[Path]) -> int:                                             # Write sorted .tar.gz archive.
+def _write_deterministic_tar(archive_path: Path, base_dir: Path, files: List[Path]) -> int:
     """Write a deterministic gzipped tar archive of files relative to base_dir."""
-    sorted_files = sorted(files, key=lambda p: p.relative_to(base_dir).as_posix())                                                      # Stable POSIX path order.
-    with tarfile.open(archive_path, "w:gz") as tf:                                                                                      # Open compressed archive.
-        for file_path in sorted_files:                                                                                                  # Add each target file.
-            arcname = file_path.relative_to(base_dir).as_posix()                                                                        # Portable archive member name.
-            tf.add(file_path, arcname=arcname, recursive=False)                                                                         # Store file cleanly.
-    return len(sorted_files)                                                                                                            # Return archived file count.
+    sorted_files = sorted(files, key=lambda p: p.relative_to(base_dir).as_posix())
+    with tarfile.open(archive_path, "w:gz") as tf:
+        for file_path in sorted_files:
+            arcname = file_path.relative_to(base_dir).as_posix()
+            tf.add(file_path, arcname=arcname, recursive=False)
+    return len(sorted_files)
 
 
-def _build_zenodo_readme(version: str, counts: Dict[str, int], sizes_mb: Dict[str, float]) -> str:                                      # Compose Zenodo metadata card.
+def _build_zenodo_readme(version: str, counts: Dict[str, int], sizes_mb: Dict[str, float]) -> str:
     """Build a concise README_ZENODO.md describing the uploaded benchmark archives."""
     lines = [
         f"# mGFD {version} Multi-Lake Benchmark Datasets and Showcase Media",
@@ -89,50 +87,52 @@ def _build_zenodo_readme(version: str, counts: Dict[str, int], sizes_mb: Dict[st
         "https://doi.org/10.1016/j.camwa.2025.07.034",
         "",
     ]
-    return "\n".join(lines)                                                                                                             # Join formatted lines.
+    return "\n".join(lines)
 
 
-def build_zenodo_archives(output_dir: Path, version: str = "v0.13.0", verbose: bool = True) -> Dict[str, Path]:                         # Build all Zenodo artifacts.
+def build_zenodo_archives(
+    output_dir: Path, version: str = "v0.13.1", verbose: bool = True
+) -> Dict[str, Path]:
     """Package lake cloud datasets and showcase assets for Zenodo deposition."""
-    output_dir.mkdir(parents=True, exist_ok=True)                                                                                       # Ensure output folder exists.
-    data_dir     = _RESEARCH_DIR / "data"                                                                                               # Source datasets directory.
-    showcase_dir = _RESEARCH_DIR / "results" / "showcase"                                                                               # Source showcase directory.
+    output_dir.mkdir(parents=True, exist_ok=True)
+    data_dir = _RESEARCH_DIR / "data"
+    showcase_dir = _RESEARCH_DIR / "results" / "showcase"
 
-    cloud_files    = [p for p in data_dir.rglob("*") if p.is_file()]                                                                    # Collect all lake dataset files.
-    showcase_files = [p for p in showcase_dir.rglob("*") if p.is_file()]                                                                # Collect all showcase files.
+    cloud_files = [p for p in data_dir.rglob("*") if p.is_file()]
+    showcase_files = [p for p in showcase_dir.rglob("*") if p.is_file()]
 
-    if not cloud_files:                                                                                                                 # Guard empty dataset folder.
-        raise FileNotFoundError(f"No dataset files found under {data_dir}")                                                             # Fail with explicit path.
-    if not showcase_files:                                                                                                              # Guard empty showcase folder.
-        raise FileNotFoundError(f"No showcase files found under {showcase_dir}")                                                        # Fail with explicit path.
+    if not cloud_files:
+        raise FileNotFoundError(f"No dataset files found under {data_dir}")
+    if not showcase_files:
+        raise FileNotFoundError(f"No showcase files found under {showcase_dir}")
 
-    clouds_tar   = output_dir / f"mGFD-{version}-lakes-clouds.tar.gz"                                                                   # Clouds archive path.
-    showcase_tar = output_dir / f"mGFD-{version}-showcase-media.tar.gz"                                                                 # Showcase archive path.
+    clouds_tar = output_dir / f"mGFD-{version}-lakes-clouds.tar.gz"
+    showcase_tar = output_dir / f"mGFD-{version}-showcase-media.tar.gz"
 
-    n_clouds   = _write_deterministic_tar(clouds_tar, _RESEARCH_DIR, cloud_files)                                                       # Pack data/* archive.
-    n_showcase = _write_deterministic_tar(showcase_tar, _RESEARCH_DIR, showcase_files)                                                  # Pack results/showcase/* archive.
+    n_clouds = _write_deterministic_tar(clouds_tar, _RESEARCH_DIR, cloud_files)
+    n_showcase = _write_deterministic_tar(showcase_tar, _RESEARCH_DIR, showcase_files)
 
     checksum_lines = [
         f"{_sha256_file(clouds_tar)}  {clouds_tar.name}",
         f"{_sha256_file(showcase_tar)}  {showcase_tar.name}",
     ]
-    sums_path = output_dir / "SHA256SUMS.txt"                                                                                           # Checksums file path.
-    sums_path.write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")                                                            # Persist SHA-256 digests.
+    sums_path = output_dir / "SHA256SUMS.txt"
+    sums_path.write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
 
     sizes_mb = {
         "clouds": clouds_tar.stat().st_size / (1024.0 * 1024.0),
         "showcase": showcase_tar.stat().st_size / (1024.0 * 1024.0),
     }
-    readme_path = output_dir / "README_ZENODO.md"                                                                                       # Zenodo record description path.
+    readme_path = output_dir / "README_ZENODO.md"
     readme_path.write_text(
         _build_zenodo_readme(version, {"clouds": n_clouds, "showcase": n_showcase}, sizes_mb),
         encoding="utf-8",
     )
 
-    if verbose:                                                                                                                         # Print concise build summary.
-        print(f"Built {clouds_tar} ({sizes_mb['clouds']:.2f} MB, {n_clouds} files)")                                                    # Report clouds tarball.
-        print(f"Built {showcase_tar} ({sizes_mb['showcase']:.2f} MB, {n_showcase} files)")                                              # Report showcase tarball.
-        print(f"Wrote {sums_path} and {readme_path}")                                                                                   # Report manifest files.
+    if verbose:
+        print(f"Built {clouds_tar} ({sizes_mb['clouds']:.2f} MB, {n_clouds} files)")
+        print(f"Built {showcase_tar} ({sizes_mb['showcase']:.2f} MB, {n_showcase} files)")
+        print(f"Wrote {sums_path} and {readme_path}")
 
     return {
         "clouds_tar": clouds_tar,
@@ -142,16 +142,29 @@ def build_zenodo_archives(output_dir: Path, version: str = "v0.13.0", verbose: b
     }
 
 
-def main() -> None:                                                                                                                     # CLI entry point.
+def main() -> None:
     """Parse CLI arguments and build Zenodo release tarballs."""
-    default_out = _REPO_ROOT / "dist" / "zenodo" if (_REPO_ROOT / "src").is_dir() else _RESEARCH_DIR / "dist" / "zenodo"                # Default ignored dist folder.
-    parser      = argparse.ArgumentParser(description="Package mGFD benchmark datasets and showcase media for Zenodo.")                 # CLI argument parser.
-    parser.add_argument("--output-dir", type=Path, default=default_out, help="Destination directory for Zenodo archives.")              # Output directory option.
-    parser.add_argument("--version", type=str, default="v0.13.0", help="Release tag embedded in archive filenames.")                    # Version tag option.
-    parser.add_argument("--quiet", action="store_true", help="Suppress console progress output.")                                       # Quiet mode flag.
-    args = parser.parse_args()                                                                                                          # Parse CLI flags.
-    build_zenodo_archives(output_dir=args.output_dir, version=args.version, verbose=not args.quiet)                                     # Execute packager.
+    default_out = (
+        _REPO_ROOT / "dist" / "zenodo"
+        if (_REPO_ROOT / "src").is_dir()
+        else _RESEARCH_DIR / "dist" / "zenodo"
+    )
+    parser = argparse.ArgumentParser(
+        description="Package mGFD benchmark datasets and showcase media for Zenodo."
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=default_out,
+        help="Destination directory for Zenodo archives.",
+    )
+    parser.add_argument(
+        "--version", type=str, default="v0.13.1", help="Release tag embedded in archive filenames."
+    )
+    parser.add_argument("--quiet", action="store_true", help="Suppress console progress output.")
+    args = parser.parse_args()
+    build_zenodo_archives(output_dir=args.output_dir, version=args.version, verbose=not args.quiet)
 
 
-if __name__ == "__main__":                                                                                                              # Direct script execution guard.
-    main()                                                                                                                              # Run CLI entry point.
+if __name__ == "__main__":
+    main()
