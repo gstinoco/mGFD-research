@@ -1,9 +1,9 @@
 """
-run_studies - Focused Scientific Studies for mGFD v0.13.1
+run_studies - Focused Scientific Studies for mGFD v0.13.2
 
 Overview:
     Executes three targeted scientific studies on the 5 representative lakes to evaluate
-    mGFD v0.13.1 advances in depth:
+    mGFD v0.13.2 advances in depth:
       1. Fourth-order Biharmonic operator accuracy and coupled BVP convergence.
       2. Meshless h-adaptivity (Solver.solve_adaptive) vs uniform refinement.
       3. Linear solver and NativeAMG scaling across Scales 1..5 (CPU vs CUDA GPU).
@@ -65,11 +65,10 @@ for _p in (_SRC_DIR, _CODES_DIR):
         sys.path.insert(0, _p)
 
 from metrics import compute_error_metrics
-from problems import build_problem
-
 from mGFD import PDE, Cloud, Dirichlet, Solver, compute_neighbors
 from mGFD.io import load_cloud
 from mGFD.spatial import compute_sparse_matrix
+from problems import build_problem
 
 logger = logging.getLogger(__name__)
 
@@ -486,7 +485,7 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
 
 
 def run_all_studies(selected: Optional[List[str]] = None, verbose: bool = True) -> None:
-    """Execute the three focused v0.13.1 scientific studies."""
+    """Execute the three focused v0.13.2 scientific studies."""
     study_map = {
         "biharmonic": run_biharmonic_study,
         "adaptivity": run_adaptivity_study,
@@ -502,7 +501,7 @@ def run_all_studies(selected: Optional[List[str]] = None, verbose: bool = True) 
 def main() -> None:
     """Parse CLI arguments and run selected focused scientific studies."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    parser = argparse.ArgumentParser(description="Run focused mGFD v0.13.1 scientific studies.")
+    parser = argparse.ArgumentParser(description="Run focused mGFD v0.13.2 scientific studies.")
     parser.add_argument(
         "--studies",
         nargs="*",
@@ -510,8 +509,22 @@ def main() -> None:
         choices=["biharmonic", "adaptivity", "amg"],
         help="Studies to execute (default: all three).",
     )
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="Archive finished metric CSVs + metadata.json into results/history/<tag>/.",
+    )
+    parser.add_argument(
+        "--archive-tag",
+        default=None,
+        help="Optional archive folder tag used with --archive (default: v<mGFD.__version__>).",
+    )
     args = parser.parse_args()
     run_all_studies(selected=args.studies, verbose=True)
+    if args.archive:
+        from versioning import archive_metrics
+
+        archive_metrics(tag=args.archive_tag)
 
 
 if __name__ == "__main__":

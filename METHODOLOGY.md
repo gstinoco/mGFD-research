@@ -1,6 +1,6 @@
 <div align="center">
 
-# Mathematical Methodology: mGFD v0.13.1
+# Mathematical Methodology: mGFD v0.13.2
 
 *Meshless Generalized Finite Difference operators, fourth-order reconstruction, adaptivity, and Algebraic Multigrid*
 
@@ -114,17 +114,23 @@ Because the 14-monomial basis explicitly contains the fourth derivatives $u_{xxx
 
 Standard nearest-neighbor queries near concave shorelines often cluster all neighbors on one side of $p_i$. `find_neighbors_balanced` partitions candidate nodes into four Cartesian quadrants around $p_i$ and picks nodes round-robin across quadrants until the minimum neighbor count is met and the angular moment matrix satisfies $\kappa(M M^T) < 100$. For boundary nodes, an explicit interior-coupling audit checks that every boundary star includes nearby interior nodes instead of relying exclusively on adjacent boundary points.
 
-### Dirichlet and Neumann Boundary Conditions
+### Dirichlet and Ghost-Node Neumann Boundary Conditions
 
-Outward unit normal vectors $\hat{n}_i = (n_x, n_y)$ are estimated directly from the boundary coordinates via local principal component analysis (PCA) oriented away from the interior cloud.
+Outward unit normal vectors $\hat{n}_i = (n_x, n_y)$ are estimated directly from boundary coordinates with separate KD-trees for outer (`flag = 1`) and island (`flag = 2`) contours. Smooth segments refine the local PCA tangent via a local quadratic curve fit to remove $O(h)$ asymmetric-spacing tilt, sharp corners and narrow peninsula tips switch to the angle-bisector direction, and outward sign orientation uses the nearest interior node plus a local curve-coherence check.
 
 On a Dirichlet boundary node $p_i \in \Gamma_D$, the global sparse matrix $K$ enforces $u(p_i) = g_D(p_i)$ directly through an identity row ($K_{ii} = 1$, $K_{ij} = 0$ for $j \ne i$).
 
-On a Neumann boundary node $p_i \in \Gamma_N$, the normal flux $\frac{\partial u}{\partial \hat{n}}(p_i) = g_N(p_i)$ is approximated by a directional first-order mGFD stencil satisfying
+On a Neumann boundary node $p_i \in \Gamma_N$ for any operator with a second-order diffusive term, `apply_ghost_neumann` introduces a virtual exterior ghost node $p_i^* = p_i + h_i \hat{n}_i$ and discretizes both the PDE operator $L u(p_i)$ and the outward normal derivative $\frac{\partial u}{\partial \hat{n}}(p_i) = g_N(p_i)$ on the augmented star $\{p_i^*\} \cup \mathcal{S}_i$ using the same parameter-free row-scaled Taylor SVD solver used in the interior:
+
+$$L_0 u(p_i) = g_0 u_i + \sum_{j \in \mathcal{S}_i} g_j u_j + g_* u_*, \qquad \frac{\partial u}{\partial \hat{n}}(p_i) \approx a_0 u_i + \sum_{j \in \mathcal{S}_i} a_j u_j + a_* u_* = g_N(p_i).$$
+
+Eliminating $u_*$ algebraically yields an $m \times m$ boundary PDE row with zero extra degrees of freedom:
+
+$$L_0 u(p_i) = \left(g_0 - c_i a_0\right) u_i + \sum_{j \in \mathcal{S}_i} \left(g_j - c_i a_j\right) u_j + c_i g_N(p_i), \qquad c_i = \frac{g_*}{a_*}.$$
+
+Each ghost row preserves the exact constant nullspace and is verified for physical flux signs ($a_* > 0$ and $\operatorname{sign}(\Delta) g_* > 0$), physical diagonal sign, Lebesgue ratio ($\Lambda_i \le 2.5$), and Gershgorin dominance on the Neumann subblock. On rare extreme tips that cannot satisfy those bounds, and when optional conservative symmetrization (`symmetric=True`) is enabled on $O(h^2)$ waves, the row keeps a consistent directional algebraic flux stencil:
 
 $$\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta x_j = n_x, \qquad \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta y_j = n_y, \qquad \Gamma_0^{(\hat{n})} = -\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})}.$$
-
-The zero-sum property $\Gamma_0^{(\hat{n})} + \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} = 0$ guarantees that any constant field has zero discrete normal flux. When assembling Neumann boundary rows, neighboring nodes that also belong to $\Gamma_N$ are excluded or penalized in the inward-ray selection so that boundary fluxes couple directly into the interior field and never form isolated boundary-to-boundary loops.
 
 When a stationary elliptic problem has purely Neumann boundary conditions ($\Gamma_D = \emptyset$), adding any constant $c \in \mathbb{R}$ to $u$ leaves both $L u$ and $\frac{\partial u}{\partial \hat{n}}$ unchanged. The matrix $K$ therefore has a one-dimensional nullspace spanned by the constant vector $\mathbf{1}$. `mGFD` removes this ambiguity by pinning one reference potential, $u(p_0) = 0$, replacing row 0 with an identity equation so the global system becomes non-singular.
 
@@ -144,33 +150,43 @@ $$L u = \underbrace{(A u_{xx} + B u_{xy} + C u_{yy} + F u)}_{\text{isotropic bal
 
 Diffusion, reaction, and boundary rows are discretized on an omnidirectional quadrant-balanced star, while the advective gradient is discretized on the upstream half-plane star and summed into the same sparse matrix $K$. This decomposition works identically at `spatial_order=2` and `spatial_order=4`, eliminating oscillations without adding artificial viscosity.
 
-## 5. Time Integration, Conservative Symmetrization, and Unified Block Systems
+## 5. Time Integration, Resolvent Wave Filtering, and Unified Block Systems
 
 ### Parabolic Equations (First Order in Time)
 
-For parabolic equations $\frac{\partial u}{\partial t} = L u + f(x, y, t)$, `mGFD` applies the implicit $\theta$-method (default Crank-Nicolson, $\theta = 0.5$):
+For parabolic equations $\frac{\partial u}{\partial t} = L u + f(x, y, t)$, `mGFD` supports the implicit $\theta$-method (default Crank-Nicolson, $\theta = 0.5$, for `spatial_order=2`) as well as implicit Backward Differentiation Formulas (`bdf2`, `bdf3`, `bdf4`):
 
-$$\frac{\mathbf{u}^{n+1} - \mathbf{u}^n}{\Delta t} = \theta K \mathbf{u}^{n+1} + (1 - \theta) K \mathbf{u}^n + \mathbf{f}^{n+\theta}.$$
+$$\frac{\mathbf{u}^{n+1} - \mathbf{u}^n}{\Delta t} = \theta K \mathbf{u}^{n+1} + (1 - \theta) K \mathbf{u}^n + \mathbf{f}_{\text{eff}}^{n+\theta}, \qquad (I - \beta_p \Delta t \, K) \mathbf{u}^{n} = \sum_{j=1}^{p} c_j \mathbf{u}^{n-j} + \beta_p \Delta t \, \mathbf{f}_{\text{eff}}^{n},$$
 
-Because Crank-Nicolson is unconditionally A-stable and second-order accurate in time, the time step scales linearly with characteristic node spacing ($\Delta t \propto h_{\text{char}}$) instead of the restrictive explicit parabolic bound $\Delta t \propto h^2$.
+where $\mathbf{f}_{\text{eff}}$ folds the ghost-node Neumann forcing $+c_i g_N(p_i, t)$ directly into ghost-eliminated boundary rows. Under `time_scheme="auto"`, fourth-order spatial solves automatically select `BDF4` (bootstrapped over the first three steps via substepped Crank-Nicolson with Lagrange-interpolated boundary and source data) so temporal truncation error matches $O(h^4)$ spatial accuracy while keeping a single fixed system matrix per simulation.
 
-### Hyperbolic Equations and Conservative Symmetrization
+### Hyperbolic Equations, Resolvent Velocity Filtering, and Optional Symmetrization
 
-For the wave equation $\frac{\partial^2 u}{\partial t^2} = c^2 (u_{xx} + u_{yy}) + f(x, y, t)$, unstructured $k$-nearest-neighbor graphs contain roughly 18% to 24% unidirectional edges ($p_j$ belongs to the star of $p_i$, but $p_i$ does not belong to the star of $p_j$). As a result, the raw spatial matrix $K$ splits into a symmetric part and a non-zero skew-symmetric part:
+For the wave equation $\frac{\partial^2 u}{\partial t^2} + \eta \frac{\partial u}{\partial t} = c^2 (u_{xx} + u_{yy}) + f(x, y, t)$, unstructured $k$-nearest-neighbor graphs contain roughly 18% to 24% unidirectional edges ($p_j$ belongs to the star of $p_i$, but $p_i$ does not belong to the star of $p_j$). As a result, the raw spatial matrix $K$ splits into a symmetric part and a non-zero skew-symmetric part:
 
 $$K = K_{\text{sym}} + K_{\text{skew}}, \qquad K_{\text{skew}} = \frac{1}{2}(K - K^T) \ne 0.$$
 
-In an undamped wave equation, $K_{\text{skew}}$ creates a non-zero discrete energy rate $`\frac{dE}{dt} = \mathbf{u}_t^T K_{\text{skew}} \mathbf{u} \ne 0`$. Eigenvalues acquire imaginary parts, and centered time integrators can push amplification roots outside the unit circle.
+Even when every eigenvalue of $K$ lies in the open left half-plane ($\max \operatorname{Re}(\lambda) < 0$), high-frequency grid modes appear as complex conjugate pairs $\lambda = -\mu \pm i \omega$. In the second-order wave equation, their exact semi-discrete growth rate is $\operatorname{Re}(\sqrt{\lambda}) \approx |\omega| / (2\sqrt{\mu}) \propto c/h > 0$, which destabilizes long-horizon undamped integrations unless grid-scale modes are attenuated.
 
-At second order (`spatial_order=2`), `mGFD` eliminates this instability via **Conservative Laplacian Symmetrization**. Symmetrizing the positive off-diagonal entries of the interior-interior block $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while preserving 100% of the interior-to-boundary coupling $K_{\Omega\Gamma}$ gives:
-
-$$G_{\Omega\Omega,\text{sym}} = \frac{1}{2}(G_{\Omega\Omega} + G_{\Omega\Omega}^T), \qquad D_{ii} = -\sum_{j \in \Omega, j \ne i} (G_{\Omega\Omega,\text{sym}})_{ij} - \sum_{j \in \Gamma} (K_{\Omega\Gamma})_{ij}, \qquad K_{\Omega\Omega} = G_{\Omega\Omega,\text{sym}} + \operatorname{diag}(D).$$
-
-The active interior block $K_{\Omega\Omega}$ is strictly symmetric negative semi-definite ($`K_{\Omega\Omega} = K_{\Omega\Omega}^T \le 0`$), so all eigenvalues are real and non-positive. At fourth order (`spatial_order=4`), outer-ring coefficients carry alternating signs and cannot be clipped without losing fourth-order consistency; `mGFD` automatically bypasses clipping and relies on the Lebesgue stability cascade.
-
-Time integration uses the exact $(u, v, a)$ Newmark-β and Hilber-Hughes-Taylor ($\alpha$, default $\alpha = 0.0$) family with optional physical damping $\eta u_t$:
+Time integration uses the exact $(u, v, a)$ Newmark-$\beta$ and Hilber-Hughes-Taylor ($\alpha$, default $\alpha = 0.0$, default $\beta = 0.25$ for `order=2`) family:
 
 $$u^{n+1} = u^n + \Delta t \, v^n + \Delta t^2 \left[\left(\frac{1}{2} - \beta\right) a^n + \beta a^{n+1}\right], \qquad v^{n+1} = v^n + \Delta t \left[(1 - \gamma) a^n + \gamma a^{n+1}\right].$$
+
+To suppress high-frequency meshless asymmetry without clipping stencil coefficients or losing spatial order, implicit hyperbolic solves default to `symmetric=False` and apply a parameter-free **third-order real resolvent velocity filter** (`wave_filter=True`) after each step:
+
+$$R = (I - \tau_f K)^{-1}, \qquad \tau_f = \frac{h_{\text{avg}}^2}{c^2}, \qquad F_3(\mathbf{v}) = 3 R \mathbf{v} - 3 R^2 \mathbf{v} + R^3 \mathbf{v},$$
+
+followed by re-synchronizing acceleration via $\mathbf{a}^{n+1} = K \mathbf{u}^{n+1} - \eta \mathbf{v}^{n+1} + \mathbf{f}_{\text{eff}}^{n+1}$ (with fourth-order boundary time derivatives for boundary velocities at `spatial_order=4`). On an eigenmode with eigenvalue $\lambda$, the filter response is
+
+$$F_3(\lambda) = 1 + \frac{(\tau_f \lambda)^3}{(1 - \tau_f \lambda)^3}.$$
+
+For resolved physical waves ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), $F_3(\lambda) = 1 - O((k h_{\text{avg}})^6)$ per step, so cumulative global filter error over $O(1/h)$ steps is $O(h^5)$, strictly below both $O(h^2)$ and $O(h^4)$ spatial truncation error. On grid-scale modes ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ damps asymmetric energy growth at rate $O(c/h)$. The filter operator $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ shares the sparsity pattern of $K$ (no $K^2$ fill-in) and has a constant $O(1)$ condition number independent of $N$; on CPU `spsolve` it is pre-factorized once via SuperLU, and on iterative CPU and CUDA backends it solves in a few Jacobi-BiCGSTAB iterations without building a second AMG hierarchy.
+
+When strictly symmetric interior operators are explicitly requested at second order (`spatial_order=2, symmetric=True`), `mGFD` still provides **Conservative Laplacian Symmetrization**. Symmetrizing the positive off-diagonal entries of the interior-interior block $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while preserving 100% of the interior-to-boundary coupling $K_{\Omega\Gamma}$ gives:
+
+$$G_{\Omega\Omega,\text{sym}} = \frac{1}{2}(G_{\Omega\Omega} + G_{\Omega\Omega}^T), \qquad D_{ii} = -\sum_{j \in \Omega, j \ne i} (G_{\Omega\Omega,\text{sym}})_{ij} - \sum_{j \in \Gamma} (K_{\Omega\Gamma})_{ij}, \qquad K_{\Omega\Omega} = G_{\Omega\Omega,\text{sym}} + \operatorname{diag}(D),$$
+
+making $K_{\Omega\Omega} = K_{\Omega\Omega}^T \le 0$ strictly real and negative semi-definite without requiring `wave_filter`.
 
 Automatic time-step selection uses `estimate_cfl_dt` based on the characteristic spacing $h_{\text{char}} = \max(h_{\text{min}}, 0.25\,h_{\text{avg}})$:
 

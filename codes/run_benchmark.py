@@ -2,7 +2,7 @@
 run_benchmark - Unified 20-Lake x 5-Scale x 9-PDE Benchmark Runner
 
 Overview:
-    Executes the core mGFD v0.13.1 comparative benchmark across all 20 real-world lakes,
+    Executes the core mGFD v0.13.2 comparative benchmark across all 20 real-world lakes,
     5 refinement scales, and 9 canonical PDE families, evaluating O(h^2) and O(h^4)
     stencils with both direct spsolve and NativeAMG on CPU and CUDA GPUs. Supports spawn-safe multi-worker CPU parallelization alongside a
     dedicated CUDA execution lane, incremental CSV checkpointing, and representative visual
@@ -64,11 +64,10 @@ for _p in (_SRC_DIR, _CODES_DIR):
         sys.path.insert(0, _p)
 
 from metrics import compute_convergence_order, compute_error_metrics
-from problems import build_problem
-
 from mGFD import Cloud, Solver
 from mGFD.io import load_cloud
 from mGFD.viz import plot_stationary, plot_transient
+from problems import build_problem
 
 logger = logging.getLogger(__name__)
 
@@ -535,7 +534,7 @@ def main() -> None:
     """Parse CLI arguments and launch the structured mGFD benchmark suite."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(
-        description="Run the mGFD v0.13.1 multi-lake PDE benchmark suite."
+        description="Run the mGFD v0.13.2 multi-lake PDE benchmark suite."
     )
     parser.add_argument("--lakes", nargs="*", default=None, help="Optional subset of lakes.")
     parser.add_argument("--problems", nargs="*", default=None, help="Optional subset of PDE names.")
@@ -554,6 +553,16 @@ def main() -> None:
         action="store_true",
         help="Skip rendering representative PNG/MP4/VTK assets.",
     )
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="Archive finished metric CSVs + metadata.json into results/history/<tag>/.",
+    )
+    parser.add_argument(
+        "--archive-tag",
+        default=None,
+        help="Optional archive folder tag used with --archive (default: v<mGFD.__version__>).",
+    )
     args = parser.parse_args()
     run_benchmark(
         lakes_filter=args.lakes,
@@ -565,6 +574,10 @@ def main() -> None:
         render_showcase=not args.no_showcase,
         verbose=True,
     )
+    if args.archive:
+        from versioning import archive_metrics
+
+        archive_metrics(tag=args.archive_tag)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,32 @@
+{
+  "mgfd_version": "0.13.2",
+  "mgfd_commit": "1cb596af",
+  "research_commit": "e034798",
+  "recorded_at": "2026-12-14T17:26:29+00:00",
+  "notes": "Full v0.13.2 validation suite: ghost-node Neumann elimination, corner-bisector and quadratic boundary normals, automatic BDF4 for O4 parabolic PDEs, cubic cancellation on O2 stencils, and third-order real resolvent velocity filter F3 for O2/O4 hyperbolic waves.",
+  "hardware": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-desconocido-with-glibc2.43",
+    "cpu_model": "AMD Ryzen 7 5700",
+    "cpu_count": 16,
+    "gpu_model": "NVIDIA GeForce RTX 4060, 8188 MiB"
+  },
+  "packages": {
+    "python": "3.13.7",
+    "mGFD": "0.13.2",
+    "numpy": "2.3.3",
+    "scipy": "1.16.1",
+    "numba": "0.66.0",
+    "pandas": "2.3.2",
+    "matplotlib": "3.10.6",
+    "cupy": "14.2.0"
+  },
+  "tag": "v0.13.2",
+  "files": [
+    "benchmark_results.csv",
+    "benchmark_summary_by_problem.csv",
+    "convergence_orders.csv",
+    "study_adaptivity.csv",
+    "study_amg_scaling.csv",
+    "study_biharmonic.csv"
+  ]
+}
