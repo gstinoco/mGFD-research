@@ -10,7 +10,7 @@
 
 **Experimental benchmarks, focused numerical studies, publication figures, and 20 real-world lake datasets (100 clouds) for mGFD v0.13.2.**
 
-[![mGFD Library](https://img.shields.io/badge/mGFD-Core%20Library-0284C7)](https://github.com/gstinoco/mGFD) [![PyPI](https://img.shields.io/pypi/v/mGFD?color=blue)](https://pypi.org/project/mGFD/) [![Software DOI](https://img.shields.io/badge/Software%20DOI-10.5281%2Fzenodo.15658571-007ec6)](https://doi.org/10.5281/zenodo.15658571) [![Dataset DOI](https://img.shields.io/badge/Dataset%20DOI-10.5281%2Fzenodo.24913186-2E8B57)](https://doi.org/10.5281/zenodo.24913186) [![Methodology](https://img.shields.io/badge/Methodology-purple)](METHODOLOGY.md) [![Datasets](https://img.shields.io/badge/Datasets-blue)](DATASETS.md) [![Results](https://img.shields.io/badge/Results-purple)](RESULTS.md) [![Team](https://img.shields.io/badge/Research%20Team-blue)](#research-team) [![Partners](https://img.shields.io/badge/Industry%20Partners-0B1B3A)](#industry-partners-and-sponsorships)
+[![mGFD Library](https://img.shields.io/badge/mGFD-Core%20Library-0284C7)](https://github.com/gstinoco/mGFD) [![Portal EN](https://img.shields.io/badge/Portal-English-0284C7)](https://gstinoco.github.io/mGFD-research/) [![Portal ES](https://img.shields.io/badge/Portal-Espa%C3%B1ol-0369A1)](https://gstinoco.github.io/mGFD-research/es/) [![PyPI](https://img.shields.io/pypi/v/mGFD?color=blue)](https://pypi.org/project/mGFD/) [![Software DOI](https://img.shields.io/badge/Software%20DOI-10.5281%2Fzenodo.15658571-007ec6)](https://doi.org/10.5281/zenodo.15658571) [![Dataset DOI](https://img.shields.io/badge/Dataset%20DOI-10.5281%2Fzenodo.24913186-2E8B57)](https://doi.org/10.5281/zenodo.24913186) [![Methodology](https://img.shields.io/badge/Methodology-purple)](METHODOLOGY.md) [![Datasets](https://img.shields.io/badge/Datasets-blue)](DATASETS.md) [![Results](https://img.shields.io/badge/Results-purple)](RESULTS.md)
 
 </div>
 
@@ -22,7 +22,7 @@
 - [Industry Partners and Sponsorships](#industry-partners-and-sponsorships)
 - [Scientific References](#scientific-references)
 
-This repository is the reproducible research and benchmark companion for [mGFD](https://github.com/gstinoco/mGFD). It installs `mGFD v0.13.2` to generate **100 area-calibrated lake point clouds** (20 lakes $\times$ 5 uniform refinement scales), evaluate 9 canonical PDE families across CPU and CUDA GPU hardware using parameter-free Moore-Penrose SVD stencils, run three focused numerical studies, archive versioned metric snapshots, and produce publication figures and curated visual media.
+This repository is the reproducible research and benchmark companion for [mGFD](https://github.com/gstinoco/mGFD), also browsable as an interactive bilingual web portal in [English](https://gstinoco.github.io/mGFD-research/) and [Español](https://gstinoco.github.io/mGFD-research/es/). It installs `mGFD v0.13.2` to generate **100 area-calibrated lake point clouds** (20 lakes $\times$ 5 uniform refinement scales), evaluate 9 PDE families across CPU and CUDA GPU hardware using parameter-free Moore-Penrose SVD stencils, run three focused numerical studies, archive versioned metric snapshots, and produce publication figures and visual media.
 
 ## Scientific Documentation
 
@@ -107,8 +107,8 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/gtinoco.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Dr. Gerardo Tinoco-Guerrero</b><br/>
         <sub>Numerical Methods &amp; Computational Mathematics</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="https://siiia.com.mx/"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
         <a href="mailto:gerardo.tinoco@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
         <a href="https://orcid.org/0000-0003-3119-770X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0003--3119--770X-2E8B57?style=flat-square"></a>
         <a href="https://www.researchgate.net/profile/Gerardo-Tinoco-Guerrero"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
@@ -119,8 +119,8 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/dmota.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Dr. Francisco Javier Domínguez-Mota</b><br/>
         <sub>Applied Mathematics &amp; Finite Difference Methods</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="https://siiia.com.mx/"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
         <a href="mailto:francisco.mota@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
         <a href="https://orcid.org/0000-0001-6837-172X"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0001--6837--172X-2E8B57?style=flat-square"></a>
         <a href="https://www.researchgate.net/profile/Francisco-Dominguez-Mota"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
@@ -131,8 +131,8 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/jagt.webp" width="100" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Dr. José Alberto Guzmán-Torres</b><br/>
         <sub>Engineering Applications &amp; Artificial Intelligence</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="https://siiia.com.mx/"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
         <a href="mailto:jose.alberto.guzman@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
         <a href="https://orcid.org/0000-0002-9309-9390"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--9309--9390-2E8B57?style=flat-square"></a>
         <a href="https://www.researchgate.net/profile/Jose-Guzman-Torres"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
@@ -150,8 +150,8 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/harias.webp" width="90" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Dr. Heriberto Arias-Rojas</b><br/>
         <sub>Engineering Applications</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="https://siiia.com.mx/"><img alt="Company: SIIIA MATH" src="https://img.shields.io/badge/Company-SIIIA%20MATH-0B1B3A?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
         <a href="mailto:heriberto.arias@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
         <a href="https://orcid.org/0000-0002-7641-8310"><img alt="ORCID" src="https://img.shields.io/badge/ORCID-0000--0002--7641--8310-2E8B57?style=flat-square"></a>
         <a href="https://www.researchgate.net/profile/Heriberto-Arias-Rojas"><img alt="ResearchGate" src="https://img.shields.io/badge/ResearchGate-Profile-008080?style=flat-square"></a>
@@ -163,7 +163,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <b>Dr. Gabriela Pedraza-Jiménez</b><br/>
         <sub>Point Cloud Generation &amp; Numerical Methods</sub><br/><br/>
         <img alt="Ph.D. Collaborator" src="https://img.shields.io/badge/Role-Collaborating%20Researcher-475569?style=flat-square">
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a><br/><br/>
         <a href="mailto:2220157h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
@@ -179,7 +179,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/eci.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Eli Chagolla-Inzunza</b><br/>
         <img alt="Ph.D. Student" src="https://img.shields.io/badge/Ph.D.-Research%20Student-2E8B57?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
         <a href="mailto:1137626b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
@@ -188,7 +188,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/mgfl.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>Maria Goretti Fraga-Lopez</b><br/>
         <img alt="Undergraduate Student" src="https://img.shields.io/badge/Undergrad-Research%20Student-2E8B57?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
         <a href="mailto:1702174b@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
@@ -204,7 +204,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/jlgf.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>M.Sc. Jorge L. González-Figueroa</b><br/>
         <img alt="M.Sc. Alumni" src="https://img.shields.io/badge/Alumni-M.Sc.%20Graduate-64748B?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
         <a href="mailto:1718717h@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
@@ -213,7 +213,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
         <img src="docs/team/cnmb.webp" width="80" style="border-radius: 50%; margin-bottom: 15px;"><br/>
         <b>M.Sc. Christopher N. Magaña-Barocio</b><br/>
         <img alt="M.Sc. Alumni" src="https://img.shields.io/badge/Alumni-M.Sc.%20Graduate-64748B?style=flat-square"><br/><br/>
-        <a href="http://www.umich.mx"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="University: UMSNH" src="https://img.shields.io/badge/University-UMSNH-1A3A6B?style=flat-square"></a>
         <a href="mailto:1339846k@umich.mx"><img alt="Contact" src="https://img.shields.io/badge/Email-Contact-0284C7?style=flat-square"></a>
       </div>
     </td>
@@ -230,10 +230,10 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
   <tr>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/partners/secihti.webp" alt="SECIHTI Logo" height="70" style="margin-bottom: 15px;"><br/>
+        <a href="https://secihti.mx/"><img src="docs/partners/secihti.webp" alt="SECIHTI Logo" height="96" style="margin-bottom: 15px;"></a><br/>
         <b>SECIHTI</b><br/>
         <sub>Science, Humanities, Technology & Innovation</sub><br/><br/>
-        <a href="https://conahcyt.mx/"><img alt="Website" src="https://img.shields.io/badge/Website-0B1B3A?style=flat-square"></a>
+        <a href="https://secihti.mx/"><img alt="Website" src="https://img.shields.io/badge/Website-0B1B3A?style=flat-square"></a>
         <img alt="Type: Government" src="https://img.shields.io/badge/Type-Government-1A3A6B?style=flat-square">
         <br/><br/>
         <b>Role:</b> Financial support and research grants<br/>(Project 1022677)
@@ -241,10 +241,10 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
     </td>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/partners/siiia.webp" alt="SIIIA MATH Logo" height="70" style="margin-bottom: 15px;"><br/>
+        <a href="https://siiia.com.mx/"><img src="docs/partners/siiia.webp" alt="SIIIA MATH Logo" height="96" style="margin-bottom: 15px;"></a><br/>
         <b>SIIIA MATH</b><br/>
-        <sub>Soluciones de Ingeniería, México</sub><br/><br/>
-        <a href="http://www.siiia.com.mx"><img alt="Website" src="https://img.shields.io/badge/Website-blue?style=flat-square"></a>
+        <sub>Soluciones en Ingeniería, México</sub><br/><br/>
+        <a href="https://siiia.com.mx/"><img alt="Website" src="https://img.shields.io/badge/Website-blue?style=flat-square"></a>
         <img alt="Type: R&D Company" src="https://img.shields.io/badge/Type-R%26D%20Company-orange?style=flat-square">
         <br/><br/>
         <b>Role:</b> Technology transfer, applied R&D, and computational infrastructure
@@ -254,10 +254,10 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
   <tr>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/partners/umsnh.webp" alt="UMSNH Logo" height="70" style="margin-bottom: 15px;"><br/>
+        <a href="https://malla.umich.mx/"><img src="docs/partners/umsnh.webp" alt="UMSNH Logo" height="96" style="margin-bottom: 15px;"></a><br/>
         <b>UMSNH</b><br/>
         <sub>Universidad Michoacana de S.N.H.</sub><br/><br/>
-        <a href="http://www.umich.mx"><img alt="Website" src="https://img.shields.io/badge/Website-darkred?style=flat-square"></a>
+        <a href="https://malla.umich.mx/"><img alt="Website" src="https://img.shields.io/badge/Website-darkred?style=flat-square"></a>
         <img alt="Type: University" src="https://img.shields.io/badge/Type-University-1A3A6B?style=flat-square">
         <br/><br/>
         <b>Role:</b> Academic collaboration, research infrastructure, and graduate formation
@@ -265,10 +265,10 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
     </td>
     <td width="50%" valign="top" align="center">
       <div style="border: 1px solid #d0d7de; border-radius: 12px; padding: 20px; height: 100%;">
-        <img src="docs/partners/cimne.webp" alt="CIMNE Logo" height="70" style="margin-bottom: 15px;"><br/>
+        <a href="https://aulas.cimne.com/"><img src="docs/partners/cimne.webp" alt="CIMNE Logo" height="96" style="margin-bottom: 15px;"></a><br/>
         <b>Aula CIMNE-Morelia</b><br/>
         <sub>Research collaboration space</sub><br/><br/>
-        <a href="https://aulas.cimne.com/aula/aula-morelia/"><img alt="Website" src="https://img.shields.io/badge/Website-orange?style=flat-square"></a>
+        <a href="https://aulas.cimne.com/"><img alt="Website" src="https://img.shields.io/badge/Website-orange?style=flat-square"></a>
         <img alt="Type: Research Center" src="https://img.shields.io/badge/Type-Research%20Center-EE9B00?style=flat-square">
         <br/><br/>
         <b>Role:</b> Numerical methods environment and academic-industry collaboration
@@ -283,7 +283,7 @@ All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) converge across a
 
 If you use this laboratory or the **mGFD method** in your research, please cite the primary mathematical formulation:
 
-1. **Tinoco-Guerrero, G.**, Domínguez-Mota, F. J., Pedraza-Jiménez, G., Guzmán-Torres, J. A., & Tinoco-Ruiz, J. G. (2025). *"mGFD: A meshless generalized finite difference method"*. **Computers and Mathematics with Applications**, 195, 396-418. [DOI: 10.1016/j.camwa.2025.07.034](https://doi.org/10.1016/j.camwa.2025.07.034)
+1. **Tinoco-Guerrero, G.**, Domínguez-Mota, F. J., Guzmán-Torres, J. A., Pedraza-Jiménez, G., & Tinoco-Ruiz, J. G. (2025). *"mGFD: A meshless generalized finite difference method"*. **Computers and Mathematics with Applications**, 195, 396-418. [DOI: 10.1016/j.camwa.2025.07.034](https://doi.org/10.1016/j.camwa.2025.07.034)
 
 ### Related Publications
 
@@ -297,7 +297,7 @@ If you use this laboratory or the **mGFD method** in your research, please cite 
 ```bibtex
 @article{tinoco2025mgfd,
   title={mGFD: A meshless generalized finite difference method},
-  author={Tinoco-Guerrero, Gerardo and Domínguez-Mota, Francisco Javier and Pedraza-Jiménez, Gabriela and Guzmán-Torres, José Alberto and Tinoco-Ruiz, José Gerardo},
+  author={Tinoco-Guerrero, Gerardo and Domínguez-Mota, Francisco Javier and Guzmán-Torres, José Alberto and Pedraza-Jiménez, Gabriela and Tinoco-Ruiz, José Gerardo},
   journal={Computers and Mathematics with Applications},
   volume={195},
   pages={396--418},

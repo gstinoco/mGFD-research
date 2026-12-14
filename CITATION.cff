@@ -3,7 +3,7 @@ title: "mGFD Research Laboratory: Multi-Lake Datasets, Methodology, and PDE Benc
 message: "If you use these benchmark scripts, lake contours, or results in academic work, please cite this repository and the reference paper below."
 type: dataset
 version: "0.13.2"
-date-released: "2026-12-13"
+date-released: "2026-12-14"
 doi: "10.5281/zenodo.24913186"
 identifiers:
   - type: doi
@@ -14,7 +14,7 @@ identifiers:
     description: "Zenodo concept DOI for the mGFD Python software library"
 license: MIT
 repository-code: "https://github.com/gstinoco/mGFD-research"
-url: "https://github.com/gstinoco/mGFD"
+url: "https://gstinoco.github.io/mGFD-research/"
 abstract: >-
   Reproducible benchmark suite for mGFD v0.13.2 covering 20 real-world
   geographic lake geometries across 5 refinement scales (100 clouds, 418 to

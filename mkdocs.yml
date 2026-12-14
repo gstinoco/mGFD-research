@@ -1,0 +1,135 @@
+site_name: mGFD Research
+site_description: Reproducible numerical benchmarks, 20 real-world lake datasets, mathematical methodology, and versioned validation results for mGFD.
+site_author: Gerardo Tinoco-Guerrero, Francisco Javier Domínguez-Mota, José Alberto Guzmán-Torres
+site_url: https://gstinoco.github.io/mGFD-research/
+
+repo_name: gstinoco/mGFD-research
+repo_url: https://github.com/gstinoco/mGFD-research
+edit_uri: edit/main/docs/
+
+copyright: MIT License - Universidad Michoacana de San Nicolás de Hidalgo (UMSNH)
+
+theme:
+  name: material
+  language: en
+  logo: logo/icon-dark.svg
+  favicon: logo/icon.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - toc.follow
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/gstinoco/mGFD-research
+      name: mGFD Research on GitHub
+    - icon: fontawesome/solid/book
+      link: https://gstinoco.github.io/mGFD/
+      name: mGFD Library Docs
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/mGFD/
+      name: mGFD on PyPI
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-chtml-full.js
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: es
+          name: Español
+          build: true
+          site_description: Benchmarks numéricos reproducibles, 20 conjuntos de datos de lagos reales, metodología matemática y validación versionada para mGFD.
+          nav_translations:
+            Home: Inicio
+            Benchmarks: Resultados
+            9-PDE Convergence Matrix: Matriz de 9 EDP
+            Version History (v0.13.1 vs v0.13.2): Historial (v0.13.1 vs v0.13.2)
+            Focused Scientific Studies: Estudios focalizados
+            Datasets & Pipeline: Datos y flujo
+            20 Real Lakes (100 Clouds): 20 lagos reales (100 nubes)
+            Reproducible Workflow: Flujo reproducible
+            Methodology: Metodología
+            Mathematical Formulation: Formulación matemática
+            Benchmark Problems (9 PDEs): Problemas de prueba (9 EDP)
+            Experimental Protocol & Metrics: Protocolo experimental y métricas
+            Team & Publications: Equipo y publicaciones
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Benchmarks:
+      - 9-PDE Convergence Matrix: results/index.md
+      - Version History (v0.13.1 vs v0.13.2): results/version-history.md
+      - Focused Scientific Studies: results/studies.md
+  - Datasets & Pipeline:
+      - 20 Real Lakes (100 Clouds): datasets.md
+      - Reproducible Workflow: reproducibility.md
+  - Methodology:
+      - Mathematical Formulation: methodology.md
+      - Benchmark Problems (9 PDEs): methodology/problems.md
+      - Experimental Protocol & Metrics: methodology/protocol.md
+  - Team & Publications: team.md

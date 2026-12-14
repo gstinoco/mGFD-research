@@ -2,7 +2,7 @@
 
 # Benchmark Datasets
 
-*Real-world irregular geographic point clouds generated with mGFD v0.13.1*
+*Real-world irregular geographic point clouds generated with mGFD v0.13.2*
 
 </div>
 
@@ -88,11 +88,11 @@ All 100 clouds and `manifest.json` can be reproduced deterministically from the 
 python3 codes/generate_datasets.py --workers 6
 ```
 
-Loading any cloud into the `mGFD v0.13.1` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
+Loading any cloud into the `mGFD v0.13.2` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
 
 ```python
 import numpy as np
-from mGFD import Cloud, Dirichlet, PDE, Solver
+from mGFD import Cloud, Dirichlet, Domain, PDE, Solver
 
 # 1. Load an unstructured lake cloud (Scales 1 through 5 available for all 20 lakes)
 cloud = Cloud.from_file("data/Patzcuaro/5/Patzcuaro_cloud.csv")
@@ -101,7 +101,7 @@ print(f"Nodes: {len(cloud)} (interior={np.sum(cloud.interior_mask)}, boundary={n
 # 2. Define exact boundary data and Poisson PDE: u_xx + u_yy = 10 * exp(2x + y)
 phi = lambda x, y: 2.0 * np.exp(2.0 * x + y)
 src = lambda x, y: 10.0 * np.exp(2.0 * x + y)
-domain = cloud.set_boundary(Dirichlet(phi))
+domain = Domain(cloud, Dirichlet(phi))
 pde = PDE.poisson(source=src)
 
 # 3. Solve with 4th-order Taylor stencils and NativeAMG (switch device="cuda" for GPU)
@@ -115,8 +115,7 @@ solver = Solver(
 result = solver.solve()
 
 # 4. Evaluate error and export for ParaView
-u_exact = phi(cloud.x, cloud.y)
-rmse = float(np.sqrt(np.mean((result.solution - u_exact) ** 2)))
-print(f"Time: {result.compute_time:.4f}s | RMSE: {rmse:.3e} | AMG iterations: {result.iterations}")
+metrics = result.error(phi)
+print(f"Time: {result.compute_time:.4f}s | RMSE: {metrics['rmse']:.3e} | AMG iterations: {result.iterations}")
 result.save("Patzcuaro_Poisson_S5_O4.vtp")
 ```
