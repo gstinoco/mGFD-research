@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "mGFD Research Laboratory: Multi-Lake Datasets, Methodology, and PDE Benchmarks"
 message: "If you use these benchmark scripts, lake contours, or results in academic work, please cite this repository and the reference paper below."
 type: dataset
-version: "0.13.2"
-date-released: "2026-12-14"
+version: "0.13.3"
+date-released: "2026-12-15"
 doi: "10.5281/zenodo.24913186"
 identifiers:
   - type: doi
@@ -16,7 +16,7 @@ license: MIT
 repository-code: "https://github.com/gstinoco/mGFD-research"
 url: "https://gstinoco.github.io/mGFD-research/"
 abstract: >-
-  Reproducible benchmark suite for mGFD v0.13.2 covering 20 real-world
+  Reproducible benchmark suite for mGFD v0.13.3 covering 20 real-world
   geographic lake geometries across 5 refinement scales (100 clouds, 418 to
   46,229 nodes), 9 canonical PDE families on CPU and CUDA GPUs (4,590 runs),
   and 3 focused numerical studies (1,180 runs).

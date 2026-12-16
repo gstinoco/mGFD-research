@@ -14,13 +14,13 @@ El espaciamiento objetivo en cada escala $s \in \{1, 2, 3, 4, 5\}$ queda en $h_{
 
 | Escala | Espaciamiento base $h_{\text{base}}$ | Rango de nodos en 20 lagos | Papel en la validación |
 | :---: | :---: | :---: | :--- |
-| `1` | `0.0240` | `418` a `912` | Malla gruesa inicial y punto de arranque de `h`-adaptatividad |
-| `2` | `0.0150` | `1,000` a `2,200` | Nivel intermedio y colección visual (`PNG`/`MP4`/`.vtp`) |
-| `3` | `0.0094` | `2,500` a `5,600` | Tramo central de las curvas de convergencia |
-| `4` | `0.0058` | `6,400` a `14,600` | Referencia uniforme fina y entrada CUDA para los 20 lagos |
-| `5` | `0.0028` | `25,657` a `46,229` (mediana `36,501`) | Precisión asintótica fina y escalamiento en GPU |
+| `1` | `0.0240` | `418` a `845` | Malla gruesa inicial y punto de arranque de `h`-adaptatividad |
+| `2` | `0.0150` | `813` a `1,770` | Nivel intermedio y colección visual (`PNG`/`MP4`/`.vtp`) |
+| `3` | `0.0094` | `1,801` a `4,223` | Tramo central de las curvas de convergencia |
+| `4` | `0.0058` | `4,340` a `10,958` | Referencia uniforme fina y entrada CUDA para los 20 lagos |
+| `5` | `0.0028` | `17,287` a `46,229` (mediana `36,501`) | Precisión asintótica fina y escalamiento en GPU |
 
-Cada nube se construye con `mGFD.cloud_generator.generate_cloud_natural` (muestreo Poisson-disk interior seguido de relajación de Lloyd, `inside_regions=False`). Los archivos SVG pesados se descartan (`keep_svg=False`), así que solo quedan tablas `.csv` y vistas previas `.png`. Al terminar cada nube, `compute_node_spacing` mide `h_min` y `empirical_h` y registra las 100 entradas en `data/manifest.json`.
+Cada nube se construye con `mGFD.cloud_generator.generate_cloud_natural` (muestreo Poisson-disk interior seguido de relajación de Lloyd, `inside_regions=False`). Los archivos SVG se omiten (`keep_svg=False`) para dejar solo `.csv` y `.png`. Al terminar cada nube, `compute_node_spacing` mide `h_min` y `empirical_h` y registra las 100 entradas en `data/manifest.json`.
 
 ## 2. Matriz principal del benchmark (`4,590` corridas)
 
@@ -33,7 +33,7 @@ Cada nube se construye con `mGFD.cloud_generator.generate_cloud_natural` (muestr
 | `o4_spsolve` | `4` | `25` | LU disperso directo (`spsolve`) | `cpu` |
 | `o4_amg` | `4` | `25` | Krylov precondicionado + `NativeAMG` | `cpu`, `cuda` |
 
-Todas las corridas principales comparten `cfl = 0.5`, `tol = 1e-9`, `implicit = True` y la configuración por defecto de `mGFD v0.13.2`: operadores SVD sin parámetros, eliminación de nodo fantasma en Neumann, `time_scheme="auto"` (Crank-Nicolson en `O2`, `BDF4` en `O4`) y `symmetric=False` con `wave_filter=True` (filtro resolvente $F_3$) en ondas hiperbólicas.
+Todas las corridas principales comparten `cfl = 0.5`, `tol = 1e-9`, `implicit = True` y la configuración por defecto de `mGFD v0.13.3`: operadores SVD sin parámetros, eliminación de nodo fantasma en Neumann, `time_scheme="auto"` (Crank-Nicolson en `O2`, `BDF4` en `O4`) y `symmetric=False` con `wave_filter=True` (filtro resolvente $F_3$) en ondas hiperbólicas.
 
 ### Desglose exacto de corridas
 
@@ -122,6 +122,6 @@ Cada `metadata.json` registra:
 - El perfil de hardware detectado de forma automática mediante `/proc/cpuinfo` y `nvidia-smi` (`platform`, `cpu_model`, `cpu_count`, `gpu_model`).
 - Las versiones instaladas de `python`, `mGFD`, `numpy`, `scipy`, `numba`, `pandas`, `matplotlib` y `cupy`.
 
-`codes/compare_versions.py` lee dos etiquetas archivadas desde `results/history/`, empareja corridas por `(problem, lake, scale, config_id, device)`, marca divergencias (`rmse >= 1.0` o valores no finitos), calcula razones de RMSE mediano y aceleración, y genera tablas Markdown junto con gráficas logarítmicas (`fig_compare_<ant>_vs_<nuevo>.png`).
+`codes/compare_versions.py` lee dos etiquetas archivadas desde `results/history/`, empareja corridas por `(problem, lake, scale, config_id, device)`, marca divergencias (`rmse >= 1.0` o valores no finitos), calcula razones de RMSE mediano y aceleración, y genera tablas Markdown junto con gráficas de precisión o aceleración (`fig_compare_<ant>_vs_<nuevo>.png`).
 
 Siguiente: ejecuta estos scripts en tu equipo desde [Flujo reproducible](../reproducibility.md) o explora la [Matriz de 9 EDP](../results/index.md).

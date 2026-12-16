@@ -2,11 +2,11 @@
 
 # Benchmark Datasets
 
-*Real-world irregular geographic point clouds generated with mGFD v0.13.2*
+*Real-world irregular geographic point clouds for mGFD v0.13.3*
 
 </div>
 
-The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD`. The 20 raw shoreline contours are tracked in `data/`, while all 100 pre-generated clouds and Scale 2 visual assets are archived on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)) and restored via `python3 codes/download_data.py`.
+The `mGFD` research laboratory provides a uniform suite of unstructured point clouds derived from 20 real-world lakes. These domains cover smooth crater lakes, elongated tectonic trenches, multi-island basins, and deeply fragmented shorelines. Every cloud is normalized to a unit maximum span inside $[0, 1]^2$ and generated from its exact shoreline contour (`*_contours.csv`) using the `generate_cloud_natural` Poisson-disk and Lloyd-relaxation engine in `mGFD`. Git tracks only the 20 raw shoreline contours under `data/`. All 100 pre-generated clouds and Scale 2 visual assets live on Zenodo ([DOI: 10.5281/zenodo.24913186](https://doi.org/10.5281/zenodo.24913186)) and restore via `python3 codes/download_data.py`.
 
 ## 1. Geographic Regions
 
@@ -82,13 +82,13 @@ The master metadata file [manifest.json](data/manifest.json) records for every c
 
 ## 4. Regeneration and Python Usage
 
-All 100 clouds and `manifest.json` can be reproduced deterministically from the base contour CSVs in under nine minutes on a multi-core workstation (or updated incrementally with `--no-clean`):
+All 100 clouds and `manifest.json` can be reproduced deterministically from the base contour CSVs in under one minute with `mGFD v0.13.3` on a multi-core workstation (or updated incrementally with `--no-clean`):
 
 ```bash
 python3 codes/generate_datasets.py --workers 6
 ```
 
-Loading any cloud into the `mGFD v0.13.2` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
+Loading any cloud into the `mGFD v0.13.3` solver interface requires only a few lines. `Cloud.from_file` reads CSV, TXT, NPY, NPZ, VTP, VTU, JSON, and GeoJSON files directly, and `SolverResult.save` exports solutions in any of those formats as well as Pandas DataFrames or xarray Datasets:
 
 ```python
 import numpy as np

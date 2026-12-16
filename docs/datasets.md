@@ -68,7 +68,7 @@ Exact counts recorded in `data/manifest.json`:
 | Zempoala | 0.2098 | 1 | 2.45 | 724 | 1,530 | 3,591 | 8,784 | 36,501 | 50.4x |
 | Zirahuen | 0.4951 | 0 | 1.11 | 693 | 1,422 | 3,479 | 8,626 | 36,287 | 52.4x |
 
-## Loading a lake cloud in `mGFD v0.13.2`
+## Loading a lake cloud in `mGFD v0.13.3`
 
 Every `<Slug>_cloud.csv` stores an $m \times 3$ table `[x, y, flag]` (`0` interior, `1` outer shoreline, `2` island boundary) with no mesh file required:
 

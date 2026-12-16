@@ -1,0 +1,33 @@
+{
+  "mgfd_version": "0.13.3",
+  "mgfd_commit": "b7d6cf24",
+  "research_commit": "d67f644",
+  "recorded_at": "2026-12-15T07:31:16+00:00",
+  "notes": "Full 5,770-run validation of mGFD v0.13.3 performance release: pre-allocated CPU/CUDA Krylov workspaces, zero-OpenBLAS Numba dense LU coarse AMG and Hybrid Block-Parallel Symmetric Gauss-Seidel (>=450k nnz), native CUDA C RawModule CUDA Graph AMG V-cycle and 4-iteration Jacobi-BiCGSTAB wave velocity filter, batched KD-tree normals and direct CSR ghost-Neumann splicing, plus Numba Bridson 2D Poisson-disk and fast CloudGenerator.",
+  "hardware": {
+    "platform": "Linux-7.0.0-48-generic-x86_64-desconocido-with-glibc2.43",
+    "cpu_model": "AMD Ryzen 7 5700",
+    "cpu_count": 16,
+    "gpu_model": "NVIDIA GeForce RTX 4060, 8188 MiB"
+  },
+  "packages": {
+    "python": "3.13.7",
+    "mGFD": "0.13.3",
+    "numpy": "2.3.3",
+    "scipy": "1.16.1",
+    "numba": "0.66.0",
+    "pandas": "2.3.2",
+    "matplotlib": "3.10.6",
+    "cupy": "14.2.0"
+  },
+  "tag": "v0.13.3",
+  "files": [
+    "benchmark_results.csv",
+    "benchmark_summary_by_problem.csv",
+    "convergence_orders.csv",
+    "study_adaptivity.csv",
+    "study_amg_scaling.csv",
+    "study_biharmonic.csv"
+  ],
+  "total_wall_seconds": 10189.5
+}

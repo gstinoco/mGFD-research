@@ -1,15 +1,17 @@
 """
-run_benchmark - Unified 20-Lake x 5-Scale x 9-PDE Benchmark Runner
+codes.run_benchmark - Unified 20-Lake x 5-Scale x 9-PDE Benchmark Runner
 
 Overview:
-    Executes the core mGFD v0.13.2 comparative benchmark across all 20 real-world lakes,
+    Executes the core mGFD v0.13.3 comparative benchmark across all 20 real-world lakes,
     5 refinement scales, and 9 canonical PDE families, evaluating O(h^2) and O(h^4)
-    stencils with both direct spsolve and NativeAMG on CPU and CUDA GPUs. Supports spawn-safe multi-worker CPU parallelization alongside a
-    dedicated CUDA execution lane, incremental CSV checkpointing, and representative visual
-    media rendering for the 5 selected lakes.
+    stencils with both direct spsolve and NativeAMG on CPU and CUDA GPUs. Supports
+    spawn-safe multi-worker CPU parallelization alongside a dedicated CUDA execution lane,
+    incremental CSV checkpointing, and representative visual media rendering for the 5
+    selected lakes.
 
 Public API:
     run_benchmark       Execute the configured benchmark matrix and compile summary CSVs.
+    main                Parse CLI arguments and launch the benchmark suite.
 
 Credits:
     All the codes presented below were developed by:
@@ -50,10 +52,10 @@ import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import matplotlib
-
-matplotlib.use("Agg")
 import numpy as np
 import pandas as pd
+
+matplotlib.use("Agg")
 
 _CODES_DIR = os.path.dirname(os.path.abspath(__file__))
 _RESEARCH_DIR = os.path.dirname(_CODES_DIR)
@@ -63,17 +65,24 @@ for _p in (_SRC_DIR, _CODES_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from metrics import compute_convergence_order, compute_error_metrics
-from mGFD import Cloud, Solver
-from mGFD.io import load_cloud
-from mGFD.viz import plot_stationary, plot_transient
-from problems import build_problem
+from metrics import compute_convergence_order, compute_error_metrics  # noqa: E402
+from mGFD import Cloud, Solver  # noqa: E402
+from mGFD.io import load_cloud  # noqa: E402
+from mGFD.viz import plot_stationary, plot_transient  # noqa: E402
+from problems import build_problem  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
 
 def _has_cuda() -> bool:
-    """Return True if CuPy is installed and a CUDA GPU device is accessible."""
+    """
+    Return True if CuPy is installed and a CUDA GPU device is accessible.
+
+    Returns
+    -------
+    available : bool
+        ``True`` when CuPy detects an available CUDA device, ``False`` otherwise.
+    """
     try:
         import cupy as cp
 
@@ -83,7 +92,18 @@ def _has_cuda() -> bool:
 
 
 def _compile_summaries(results_df: pd.DataFrame, metrics_dir: str) -> None:
-    """Write aggregated summary by (problem, config, device, scale) and empirical convergence orders."""
+    """
+    Write aggregated problem summaries and empirical convergence orders to CSV.
+
+    Parameters
+    ----------
+    results_df : pandas.DataFrame
+        Master benchmark results table containing per-run metrics and status.
+    metrics_dir : str
+        Directory where ``benchmark_summary_by_problem.csv`` and
+        ``convergence_orders.csv`` are written.
+    """
+    # 1. Filter successful runs and aggregate problem summaries
     if results_df.empty:
         return
 
@@ -106,6 +126,7 @@ def _compile_summaries(results_df: pd.DataFrame, metrics_dir: str) -> None:
     )
     grouped.to_csv(os.path.join(metrics_dir, "benchmark_summary_by_problem.csv"), index=False)
 
+    # 2. Compute per-lake empirical convergence orders
     conv_rows: List[Dict[str, Any]] = []
     for (problem, lake, cfg_id, dev), sub in ok_df.groupby(
         ["problem", "lake", "config_id", "device"]
@@ -138,6 +159,7 @@ def _compile_summaries(results_df: pd.DataFrame, metrics_dir: str) -> None:
                 }
             )
 
+    # 3. Export convergence order table
     if conv_rows:
         pd.DataFrame(conv_rows).to_csv(
             os.path.join(metrics_dir, "convergence_orders.csv"), index=False
@@ -156,10 +178,37 @@ def _render_showcase_asset(
     result: Any,
     showcase_root: str,
 ) -> None:
-    """Save representative PNG, MP4 (transient), and VTK assets for a single selected lake."""
+    """
+    Save representative PNG, MP4 (transient), and VTK assets for a selected lake.
+
+    Parameters
+    ----------
+    lake : str
+        Human-readable lake display name.
+    slug : str
+        Filesystem-safe lake identifier used for folder and file names.
+    problem_name : str
+        Canonical benchmark problem name.
+    prob_order : int
+        Temporal derivative order (``0`` stationary, ``1`` or ``2`` transient).
+    p : ndarray of float, shape (m, 3)
+        Point cloud coordinates ``[x, y, flag]``.
+    u_ap : ndarray of float, shape (m,) or (m, t)
+        Computed numerical solution array.
+    u_ex : ndarray of float, shape (m,) or (m, t)
+        Reference analytical solution array.
+    t_span : tuple of (float, float), optional
+        Physical time interval ``(t_start, t_end)`` for transient renders.
+    result : SolverResult
+        Solver result object exposing ``export_vtk`` for stationary problems.
+    showcase_root : str
+        Root output directory for rendered visual assets.
+    """
+    # 1. Prepare output directory
     out_dir = os.path.join(showcase_root, slug, problem_name)
     os.makedirs(out_dir, exist_ok=True)
 
+    # 2. Render stationary or transient plots and VTK output
     if prob_order == 0:
         plot_stationary(
             p,
@@ -204,7 +253,28 @@ def _render_showcase_asset(
 
 
 def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[Dict[str, Any]]]:
-    """Execute all configured scales and solver configs for one (problem, lake, device) tuple."""
+    """
+    Execute all configured scales and solver configs for one ``(problem, lake, device)``.
+
+    Parameters
+    ----------
+    task : dict
+        Batch payload containing ``problem``, ``lake``, ``slug``, ``showcase``,
+        ``device``, ``scales_info``, ``configs``, ``done_keys``, ``cfl``, ``tol``,
+        ``render_showcase``, ``showcase_scale``, and ``showcase_root``.
+
+    Returns
+    -------
+    prob_name : str
+        Canonical benchmark problem name processed by this batch.
+    lake : str
+        Lake name processed by this batch.
+    device : str
+        Execution device identifier (``'cpu'`` or ``'cuda'``).
+    out_rows : list of dict
+        Collected per-run metric and error dictionaries.
+    """
+    # 1. Unpack batch configuration and output accumulator
     prob_name = task["problem"]
     lake = task["lake"]
     slug = task["slug"]
@@ -220,6 +290,7 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
     showcase_root = task["showcase_root"]
     out_rows: List[Dict[str, Any]] = []
 
+    # 2. Evaluate all pending scales and solver configurations
     for scale, sc_info in scales_info:
         cloud_path = os.path.join(_RESEARCH_DIR, sc_info["cloud_csv"])
         p = load_cloud(cloud_path)
@@ -363,10 +434,40 @@ def run_benchmark(
     verbose: bool = True,
 ) -> pd.DataFrame:
     """
-    run_benchmark
-    Run the structured 20-lake x 4-scale x 9-PDE benchmark matrix with parallel CPU
-    workers and a dedicated sequential CUDA lane, checkpointing after every completed batch.
+    Run the multi-lake, multi-scale, multi-PDE mGFD benchmark matrix.
+
+    Dispatches CPU batches across a spawn-safe worker pool alongside a
+    sequential CUDA lane, writing incremental CSV checkpoints after every
+    completed batch.
+
+    Parameters
+    ----------
+    config_path : str, optional
+        Path to benchmark JSON configuration (defaults to ``codes/config.json``).
+    lakes_filter : list of str, optional
+        Optional subset of lake names to run.
+    problems_filter : list of str, optional
+        Optional subset of canonical PDE problem names to run.
+    scales_filter : list of str, optional
+        Optional subset of refinement scale identifiers to run.
+    configs_filter : list of str, optional
+        Optional subset of solver configuration IDs to run.
+    workers : int, default=4
+        Number of parallel CPU worker processes.
+    resume : bool, default=False
+        Skip combinations already recorded with ``status == 'ok'`` in
+        ``benchmark_results.csv``.
+    render_showcase : bool, default=True
+        Save PNG, MP4, and VTK assets for selected representative lakes.
+    verbose : bool, default=True
+        Log launch, progress, and completion summaries when ``True``.
+
+    Returns
+    -------
+    results_df : pandas.DataFrame
+        Compiled benchmark table combining existing and newly completed runs.
     """
+    # 1. Load configuration, manifest, and optional resume state
     cfg_file = config_path or os.path.join(_CODES_DIR, "config.json")
     manifest_file = os.path.join(_RESEARCH_DIR, "data", "manifest.json")
     with open(cfg_file, "r", encoding="utf-8") as f:
@@ -397,6 +498,7 @@ def run_benchmark(
                     )
                 )
 
+    # 2. Resolve active filters and build CPU/CUDA task queues
     cuda_ok = _has_cuda()
     cfl_target = float(cfg.get("cfl", 0.5))
     tol_val = float(cfg.get("tol", 1e-9))
@@ -469,6 +571,7 @@ def run_benchmark(
                         }
                     )
 
+    # 3. Execute CPU worker pool and sequential CUDA lane with checkpointing
     rows: List[Dict[str, Any]] = list(existing_rows)
     t_all = time.perf_counter()
     total_tasks = len(cpu_tasks) + len(cuda_tasks)
@@ -481,6 +584,20 @@ def run_benchmark(
         )
 
     def _collect(prob_name: str, lake: str, dev: str, new_rows: List[Dict[str, Any]]) -> None:
+        """
+        Append completed batch rows, checkpoint the master CSV, and log progress.
+
+        Parameters
+        ----------
+        prob_name : str
+            Canonical benchmark problem name for the finished batch.
+        lake : str
+            Lake name for the finished batch.
+        dev : str
+            Execution device identifier (``'cpu'`` or ``'cuda'``).
+        new_rows : list of dict
+            Metric rows produced by the completed batch.
+        """
         nonlocal done_tasks
         done_tasks += 1
         if new_rows:
@@ -491,7 +608,8 @@ def run_benchmark(
         if verbose and (done_tasks % 10 == 0 or done_tasks == total_tasks):
             elapsed = time.perf_counter() - t_all
             logger.info(
-                f"  [{done_tasks:3d}/{total_tasks}] {prob_name:<28} {lake:<18} ({dev}) | rows={len(rows)} | {elapsed:.0f}s"
+                f"  [{done_tasks:3d}/{total_tasks}] {prob_name:<28} {lake:<18} ({dev}) "
+                f"| rows={len(rows)} | {elapsed:.0f}s"
             )
 
     if workers <= 1:
@@ -504,7 +622,7 @@ def run_benchmark(
         ) as cpu_pool:
             pending_cpu = [cpu_pool.submit(_run_lake_problem_batch, t) for t in cpu_tasks]
 
-            # Run CUDA batches sequentially while draining finished CPU futures after each GPU batch
+            # Run CUDA batches sequentially while draining finished CPU futures after each batch
             for c_task in cuda_tasks:
                 _collect(*_run_lake_problem_batch(c_task))
                 still_running = []
@@ -518,6 +636,7 @@ def run_benchmark(
             for fut in concurrent.futures.as_completed(pending_cpu):
                 _collect(*fut.result())
 
+    # 4. Persist final results and compile summary tables
     df = pd.DataFrame(rows)
     df.to_csv(master_csv, index=False)
     _compile_summaries(df, metrics_dir)
@@ -525,16 +644,20 @@ def run_benchmark(
     if verbose:
         ok_cnt = int((df["status"] == "ok").sum()) if not df.empty else 0
         logger.info(
-            f"\nBenchmark finished: {ok_cnt}/{len(df)} ok rows in {time.perf_counter() - t_all:.1f}s -> {master_csv}"
+            f"\nBenchmark finished: {ok_cnt}/{len(df)} ok rows in "
+            f"{time.perf_counter() - t_all:.1f}s -> {master_csv}"
         )
     return df
 
 
 def main() -> None:
-    """Parse CLI arguments and launch the structured mGFD benchmark suite."""
+    """
+    Parse CLI arguments and launch the structured mGFD benchmark suite.
+    """
+    # 1. Configure logging and parse CLI arguments
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(
-        description="Run the mGFD v0.13.2 multi-lake PDE benchmark suite."
+        description="Run the mGFD v0.13.3 multi-lake PDE benchmark suite."
     )
     parser.add_argument("--lakes", nargs="*", default=None, help="Optional subset of lakes.")
     parser.add_argument("--problems", nargs="*", default=None, help="Optional subset of PDE names.")
@@ -564,6 +687,8 @@ def main() -> None:
         help="Optional archive folder tag used with --archive (default: v<mGFD.__version__>).",
     )
     args = parser.parse_args()
+
+    # 2. Run benchmark matrix and archive optional snapshot
     run_benchmark(
         lakes_filter=args.lakes,
         problems_filter=args.problems,

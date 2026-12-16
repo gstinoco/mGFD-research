@@ -1,6 +1,6 @@
 # Experimental Protocol & Metrics
 
-Every figure, table, and version comparison in `mGFD-research` follows a fixed protocol encoded in `codes/config.json`, `codes/generate_datasets.py`, `codes/run_benchmark.py`, `codes/run_studies.py`, `codes/metrics.py`, and `codes/versioning.py`. Below are the exact cloud calibration rules, run counts, hardware controls, error metrics, and provenance archives behind all `5,770` simulations.
+Every figure, table, and version comparison in `mGFD-research` follows a fixed protocol encoded in `codes/config.json`, `codes/generate_datasets.py`, `codes/run_benchmark.py`, `codes/run_studies.py`, `codes/metrics.py`, and `codes/versioning.py`. This page documents the calibration rules, run counts, hardware controls, error metrics, and archives for all `5,770` runs.
 
 ## 1. Area-calibrated point cloud generation (`100` clouds)
 
@@ -12,13 +12,13 @@ $$f_A = \min\!\left(1.35,\; \max\!\left(0.55,\; \sqrt{\frac{A_{\text{lake}}}{0.3
 
 Target node spacing at scale $s \in \{1, 2, 3, 4, 5\}$ then follows $h_{\text{target}}(s) = h_{\text{base}}(s) \cdot f_A$:
 
-| Scale | Base spacing $h_{\text{base}}$ | Typical node count across 20 lakes | Role in validation suite |
+| Scale | Base spacing $h_{\text{base}}$ | Node count range across 20 lakes | Role in validation suite |
 | :---: | :---: | :---: | :--- |
-| `1` | `0.0240` | `418` to `912` | Coarse baseline and starting cloud for `h`-adaptivity |
-| `2` | `0.0150` | `1,000` to `2,200` | Intermediate refinement and visual archive (`PNG`/`MP4`/`.vtp`) |
-| `3` | `0.0094` | `2,500` to `5,600` | Mid-range convergence trajectory |
-| `4` | `0.0058` | `6,400` to `14,600` | Fine uniform baseline and full 20-lake CUDA entry scale |
-| `5` | `0.0028` | `25,657` to `46,229` (median `36,501`) | High-resolution asymptotic accuracy and GPU scaling |
+| `1` | `0.0240` | `418` to `845` | Coarse baseline and starting cloud for `h`-adaptivity |
+| `2` | `0.0150` | `813` to `1,770` | Intermediate refinement and visual archive (`PNG`/`MP4`/`.vtp`) |
+| `3` | `0.0094` | `1,801` to `4,223` | Mid-range convergence trajectory |
+| `4` | `0.0058` | `4,340` to `10,958` | Fine uniform baseline and full 20-lake CUDA entry scale |
+| `5` | `0.0028` | `17,287` to `46,229` (median `36,501`) | High-resolution asymptotic accuracy and GPU scaling |
 
 Each cloud is built via `mGFD.cloud_generator.generate_cloud_natural` (Poisson-disk interior sampling followed by Lloyd relaxation, `inside_regions=False`). Heavy vector SVGs are skipped (`keep_svg=False`) so only compact `.csv` coordinate tables and `.png` previews stay on disk. Once built, `compute_node_spacing` records both `h_min` and `empirical_h` across all 100 clouds inside `data/manifest.json`.
 
@@ -33,7 +33,7 @@ Each cloud is built via `mGFD.cloud_generator.generate_cloud_natural` (Poisson-d
 | `o4_spsolve` | `4` | `25` | Direct sparse LU (`spsolve`) | `cpu` |
 | `o4_amg` | `4` | `25` | Preconditioned Krylov + `NativeAMG` | `cpu`, `cuda` |
 
-Every primary solve uses `cfl = 0.5`, `tol = 1e-9`, `implicit = True`, and the default `mGFD v0.13.2` numerical settings: parameter-free SVD stencils, ghost-node Neumann elimination, `time_scheme="auto"` (Crank-Nicolson for `O2`, `BDF4` for `O4`), and `symmetric=False` with `wave_filter=True` ($F_3$ resolvent velocity filter) on hyperbolic waves.
+Every primary solve uses `cfl = 0.5`, `tol = 1e-9`, `implicit = True`, and the default `mGFD v0.13.3` numerical settings: parameter-free SVD stencils, ghost-node Neumann elimination, `time_scheme="auto"` (Crank-Nicolson for `O2`, `BDF4` for `O4`), and `symmetric=False` with `wave_filter=True` ($F_3$ resolvent velocity filter) on hyperbolic waves.
 
 ### Exact run count accounting
 
@@ -122,6 +122,6 @@ Every `metadata.json` records:
 - Host hardware profile detected automatically via `/proc/cpuinfo` and `nvidia-smi` (`platform`, `cpu_model`, `cpu_count`, `gpu_model`).
 - Exact versions of `python`, `mGFD`, `numpy`, `scipy`, `numba`, `pandas`, `matplotlib`, and `cupy`.
 
-`codes/compare_versions.py` reads any two archived tags from `results/history/`, matches runs by `(problem, lake, scale, config_id, device)`, flags divergent runs (`rmse >= 1.0` or non-finite), computes median RMSE improvement factors and runtime ratios, and generates both Markdown reports and log-scale bar charts (`fig_compare_<old>_vs_<new>.png`).
+`codes/compare_versions.py` reads any two archived tags from `results/history/`, matches runs by `(problem, lake, scale, config_id, device)`, flags divergent runs (`rmse >= 1.0` or non-finite), computes median RMSE improvement factors and runtime ratios, and generates both Markdown reports and accuracy or speedup bar charts (`fig_compare_<old>_vs_<new>.png`).
 
 Next: run these scripts on your own machine with [Reproducible Workflow](../reproducibility.md) or browse the [9-PDE Convergence Matrix](../results/index.md).

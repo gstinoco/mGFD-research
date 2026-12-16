@@ -1,6 +1,6 @@
 # Mathematical Formulation
 
-This page documents the full mathematical formulation implemented in `mGFD v0.13.2` and evaluated across all `5,770` benchmark runs in `mGFD-research`. Every section opens with a short plain-language intuition before giving exact matrices, stability bounds, and discrete algorithms.
+This page documents the full mathematical formulation implemented in `mGFD v0.13.3` and evaluated across all `5,770` benchmark runs in `mGFD-research`. Every section opens with a short plain-language intuition before giving exact matrices, stability bounds, and discrete algorithms.
 
 !!! tip "How the technical reference is organized"
     Start here for the numerical discretization and solver theory. Continue to [Benchmark Problems (9 PDEs)](methodology/problems.md) for the exact equations, analytical solutions, and boundary rules of every test case, and to [Experimental Protocol & Metrics](methodology/protocol.md) for cloud calibration, run counts, error formulas, and version archiving. For hands-on Python usage guides, visit the [mGFD Core Library Documentation](https://gstinoco.github.io/mGFD/).
@@ -67,7 +67,7 @@ $$\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j.$$
 <figcaption markdown="span">Fig 2. Local star neighborhood selected around a central node.</figcaption>
 </figure>
 
-A consistent solution exists whenever $M$ has full row rank 5. Geometrically, the neighbor set cannot be collinear and cannot lie entirely on a single conic section (circle, ellipse, parabola, hyperbola, or pair of lines) through $p_i$. Picking $n_i > 5$ (default $n_i = 16$ at `spatial_order=2`) makes $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ underdetermined and gives angular redundancy on irregular point clouds. On non-symmetric interior stars at second order, `mGFD v0.13.2` also cancels leading cubic truncation modes whenever the star geometry supports full rank, sharpening $O(h^2)$ accuracy without widening the stencil.
+A consistent solution exists whenever $M$ has full row rank 5. Geometrically, the neighbor set cannot be collinear and cannot lie entirely on a single conic section (circle, ellipse, parabola, hyperbola, or pair of lines) through $p_i$. Using $n_i > 5$ (default $16$ at `spatial_order=2`) adds angular redundancy on irregular clouds. On non-symmetric interior stars at second order, `mGFD` also cancels leading cubic truncation modes whenever the star geometry supports full rank, sharpening $O(h^2)$ accuracy without widening the stencil.
 
 ## 2. Dimensionless row scaling and parameter-free Moore-Penrose SVD
 
@@ -107,7 +107,7 @@ Interior rows use $\Lambda_{\max} = 6.0$; stars touching Neumann boundary nodes 
 
 ### Direct fourth-order and Biharmonic operators
 
-Because the 14-monomial basis explicitly contains $u_{xxxx}$, $u_{xxyy}$, and $u_{yyyy}$, `mGFD` accepts 14-term and 15-term operator vectors directly at `spatial_order=4`. Accounting for the Taylor denominators $1/24$ and $1/4$ in $\mathbf{m}$, the direct Biharmonic operator $\nabla^4 u + \sigma u = u_{xxxx} + 2 u_{xxyy} + u_{yyyy} + \sigma u$ maps to the sparse coefficient vector:
+The 14-monomial basis includes $u_{xxxx}$, $u_{xxyy}$, and $u_{yyyy}$, so `mGFD` accepts 14- and 15-term operators directly. With the Taylor denominators $1/24$ and $1/4$ absorbed in $\mathbf{m}$, the Biharmonic operator $\nabla^4 u + \sigma u = u_{xxxx} + 2 u_{xxyy} + u_{yyyy} + \sigma u$ maps to the sparse vector:
 
 $$L_{15}[9] = 24, \qquad L_{15}[11] = 8, \qquad L_{15}[13] = 24, \qquad L_{15}[14] = \sigma,$$
 
@@ -115,7 +115,7 @@ with all remaining entries set to zero. For simply-supported boundary value prob
 
 ## 4. Balanced stars, outward normals, ghost-node Neumann BCs, and operator-split upwinding
 
-Irregular lake shorelines with narrow inlets and interior islands expose three geometric failure modes: one-sided neighbor clustering, inaccurate boundary normals, and oscillatory upwind advection. `mGFD v0.13.2` addresses each mechanism directly inside the spatial assembly layer.
+Irregular lake shorelines with narrow inlets and interior islands expose three geometric failure modes: one-sided neighbor clustering, inaccurate boundary normals, and oscillatory upwind advection. `mGFD` addresses each mechanism directly inside the spatial assembly layer.
 
 ### Quadrant-balanced neighbor stars
 
@@ -129,7 +129,7 @@ Plain $k$-nearest-neighbor queries near concave bays often cluster all $n_i$ poi
 
 On a Dirichlet node $p_i \in \Gamma_D$, the global sparse matrix $K$ enforces $u(p_i) = g_D(p_i)$ through an identity row ($K_{ii} = 1$, $K_{ij} = 0$ for $j \ne i$).
 
-On a Neumann node $p_i \in \Gamma_N$ for any operator with a second-order diffusive or wave term, `apply_ghost_neumann` places one virtual exterior point $p_i^* = p_i + h_i \hat{n}_i$ along the outward normal. Using the same parameter-free row-scaled Taylor SVD solver on the augmented star $\{p_i^*\} \cup \mathcal{S}_i$, it builds local stencils for both the interior PDE operator and the normal derivative:
+On a Neumann node $p_i \in \Gamma_N$ for any operator with a second-order diffusive or wave term, `apply_ghost_neumann` places one virtual exterior point $p_i^* = p_i + h_i \hat{n}_i$ along the outward normal. Applying the same parameter-free SVD solver on $\{p_i^*\} \cup \mathcal{S}_i$ builds stencils for both the PDE and the normal flux:
 
 $$L_0 u(p_i) = g_0 u_i + \sum_{j \in \mathcal{S}_i} g_j u_j + g_* u_*, \qquad \frac{\partial u}{\partial \hat{n}}(p_i) \approx a_0 u_i + \sum_{j \in \mathcal{S}_i} a_j u_j + a_* u_* = g_N(p_i).$$
 
@@ -160,7 +160,7 @@ Diffusion, reaction, and boundary rows assemble on the omnidirectional balanced 
 
 ## 5. Time integration, $F_3$ wave resolvent filter, and unified block linear systems
 
-Transient accuracy requires matching temporal and spatial orders while keeping the global linear system matrix constant in time. In `v0.13.2`, parabolic problems pair `BDF4` with fourth-order space, and hyperbolic waves pair trapezoidal Newmark stepping with a high-order resolvent velocity filter that removes meshless $k$-NN asymmetry noise.
+Transient accuracy requires matching temporal and spatial orders while keeping the global linear system matrix constant in time. Parabolic problems pair `BDF4` with fourth-order space, and hyperbolic waves pair trapezoidal Newmark stepping with a high-order resolvent velocity filter that removes meshless $k$-NN asymmetry noise.
 
 ### Parabolic equations (first order in time)
 
@@ -172,7 +172,7 @@ The effective forcing $\mathbf{f}_{\text{eff}}$ folds the ghost-node boundary co
 
 ### Hyperbolic equations and the $F_3$ resolvent velocity filter
 
-Consider the damped or undamped wave equation $\frac{\partial^2 u}{\partial t^2} + \eta \frac{\partial u}{\partial t} = c^2 (u_{xx} + u_{yy}) + f(x, y, t)$. On unstructured $k$-NN clouds, roughly `18%` to `24%` of neighbor links are unidirectional ($p_j \in \mathcal{S}_i$ while $p_i \notin \mathcal{S}_j$), so the discrete spatial matrix splits as:
+Consider the damped or undamped wave equation $\frac{\partial^2 u}{\partial t^2} + \eta \frac{\partial u}{\partial t} = c^2 (u_{xx} + u_{yy}) + f(x, y, t)$. Unstructured $k$-NN clouds contain `18%` to `24%` unidirectional links ($p_j \in \mathcal{S}_i$ with $p_i \notin \mathcal{S}_j$). The discrete matrix therefore splits into symmetric and skew parts:
 
 $$K = K_{\text{sym}} + K_{\text{skew}}, \qquad K_{\text{skew}} = \frac{1}{2}(K - K^T) \ne 0.$$
 
@@ -190,7 +190,7 @@ and re-synchronizes acceleration via $\mathbf{a}^{n+1} = K \mathbf{u}^{n+1} - \e
 
 $$F_3(\lambda) = 1 + \frac{(\tau_f \lambda)^3}{(1 - \tau_f \lambda)^3}.$$
 
-For resolved physical waves ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), one step perturbs the mode by only $O((k h_{\text{avg}})^6)$, so cumulative filter error over $O(1/h)$ time steps stays $O(h^5)$, strictly below both $O(h^2)$ and $O(h^4)$ spatial truncation error. On grid-scale modes ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ damps asymmetric energy growth at rate $O(c/h)$. The filter matrix $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ keeps the exact sparsity pattern of $K$ (zero $K^2$ fill-in) and maintains a constant $O(1)$ condition number independent of $N$. On CPU `spsolve` it factors once with SuperLU; on iterative CPU and CUDA backends it converges in a few Jacobi-BiCGSTAB steps without building a second AMG hierarchy.
+For resolved physical waves ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), one step perturbs the mode by only $O((k h_{\text{avg}})^6)$, so cumulative filter error over $O(1/h)$ time steps stays $O(h^5)$, strictly below both $O(h^2)$ and $O(h^4)$ spatial truncation error. On grid-scale modes ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ damps asymmetric energy growth at rate $O(c/h)$. The filter matrix $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ keeps the sparsity pattern of $K$ (zero $K^2$ fill-in) with an $O(1)$ condition number. CPU `spsolve` factors it once with SuperLU; iterative CPU backends use pre-allocated Numba/SciPy Krylov workspaces, and CUDA runs a captured 4-iteration CUDA Graph Jacobi-BiCGSTAB kernel without a second AMG hierarchy.
 
 When strict interior symmetry ($K_{\Omega\Omega} = K_{\Omega\Omega}^T \le 0$) is explicitly requested at second order (`spatial_order=2, symmetric=True`), `mGFD` applies Conservative Laplacian Symmetrization to the positive interior off-diagonals $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while keeping $100\%$ of interior-to-boundary links $K_{\Omega\Gamma}$ intact:
 
@@ -229,7 +229,7 @@ For parabolic $\theta$-stepping, $c_{\text{lhs}} = 1$ and $\beta_\alpha = \theta
 
 ## 6. Meshless $h$-adaptivity, `NativeAMG`, and multilayer interfaces
 
-Uniform refinement wastes nodes on localized peaks and slows direct LU solvers on large 2D clouds. `mGFD` pairs local point-cloud adaptivity with a zero-dependency Algebraic Multigrid preconditioner for CPU and CUDA VRAM.
+Uniform refinement wastes nodes on localized peaks and slows direct LU solvers on large 2D clouds. `mGFD` pairs local adaptivity with a zero-dependency Algebraic Multigrid engine on CPU and CUDA.
 
 ### Goal-oriented meshless $h$-adaptivity
 
@@ -237,7 +237,7 @@ Uniform refinement wastes nodes on localized peaks and slows direct LU solvers o
 
 1. Error estimation (`compute_error_indicator`): computes a nodal indicator $\eta_i$ from local gradient magnitude (`gradient`), discrete Laplacian curvature (`curvature`), hierarchical defect between fourth-order and second-order reconstructions (`residual`), or a physically scaled hybrid (`combined`).
 2. Dörfler bulk marking: sorts nodes by decreasing $\eta_i$ and selects the smallest subset $\mathcal{M}$ capturing a fraction $\theta \in (0, 1)$ of the total squared indicator ($\sum_{i \in \mathcal{M}} \eta_i^2 \ge \theta \sum_{i=1}^m \eta_i^2$), followed by 2:1 local gradation closure so spacing transitions smoothly.
-3. Zero-leakage node insertion (`refine_cloud`): inserts new interior points at the largest angular-sector Voronoi void centroids around marked nodes. Every candidate undergoes boundary-spacing screening and outward-normal half-plane checks so no point leaks outside concave coastlines or into islands.
+3. Zero-leakage node insertion (`refine_cloud`): inserts new interior points at the largest angular-sector Voronoi void centroids around marked nodes. Boundary-spacing filters and outward-normal checks prevent any point from leaking outside coastlines or into islands.
 
 ### Preconditioned Krylov solvers and `NativeAMG`
 
@@ -245,7 +245,7 @@ Before calling an iterative solver (`cg`, `bicgstab`, `gmres`), `LinearSystemSol
 
 $$\alpha_{\text{asym}} = \frac{\|D^{-1} A - (D^{-1} A)^T\|_F}{\|D^{-1} A\|_F}.$$
 
-When $\alpha_{\text{asym}} \le 0.50$ (elliptic, parabolic, hyperbolic, and mixed-Neumann operators), `NativeAMG` builds Smoothed Aggregation (SA-AMG) with damped Jacobi prolongation smoothing. When $\alpha_{\text{asym}} > 0.50$ (strongly non-symmetric upwind advection and singular perturbation), it switches to Unsmoothed Aggregation (UA-AMG, $P = T$, $R = T^T$) to avoid unstable coarse-grid coupling. On CPU, symmetric forward-backward Gauss-Seidel smoothing keeps the preconditioner symmetric for PCG; on CUDA, a VRAM-resident fused damped-Jacobi V-cycle with a direct GPU coarse solve avoids host-device copies at every step and warm-starts each transient step from $\mathbf{u}^n$.
+When $\alpha_{\text{asym}} \le 0.50$ (elliptic, parabolic, hyperbolic, and mixed-Neumann operators), `NativeAMG` builds Smoothed Aggregation (SA-AMG) with damped Jacobi prolongation smoothing. When $\alpha_{\text{asym}} > 0.50$ (strongly non-symmetric upwind advection and singular perturbation), it switches to Unsmoothed Aggregation (UA-AMG, $P = T$, $R = T^T$) to avoid unstable coarse-grid coupling. On CPU, symmetric forward-backward Gauss-Seidel smoothing (upgraded automatically to deterministic Hybrid Block-Parallel Symmetric Gauss-Seidel when `nnz >= 450,000` and block locality is at least `0.80`) paired with a pure-Numba dense LU coarse solver keeps the preconditioner symmetric for PCG with zero OpenMP/OpenBLAS contention; on CUDA, a VRAM-resident CUDA Graph V-cycle built from native CUDA C kernels avoids host-device copies and kernel-launch overhead at every step while warm-starting each transient step from $\mathbf{u}^n$.
 
 ### Discontinuous coefficients (multilayer interfaces)
 

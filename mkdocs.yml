@@ -85,7 +85,7 @@ plugins:
             Home: Inicio
             Benchmarks: Resultados
             9-PDE Convergence Matrix: Matriz de 9 EDP
-            Version History (v0.13.1 vs v0.13.2): Historial (v0.13.1 vs v0.13.2)
+            Version History (v0.13.1 - v0.13.3): Historial (v0.13.1 - v0.13.3)
             Focused Scientific Studies: Estudios focalizados
             Datasets & Pipeline: Datos y flujo
             20 Real Lakes (100 Clouds): 20 lagos reales (100 nubes)
@@ -123,7 +123,7 @@ nav:
   - Home: index.md
   - Benchmarks:
       - 9-PDE Convergence Matrix: results/index.md
-      - Version History (v0.13.1 vs v0.13.2): results/version-history.md
+      - Version History (v0.13.1 - v0.13.3): results/version-history.md
       - Focused Scientific Studies: results/studies.md
   - Datasets & Pipeline:
       - 20 Real Lakes (100 Clouds): datasets.md

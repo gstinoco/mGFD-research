@@ -7,7 +7,7 @@ hide:
 
 <div class="mgfd-hero" markdown="block">
 
-<span class="mgfd-hero-kicker">mGFD Research Laboratory · v0.13.2</span>
+<span class="mgfd-hero-kicker">mGFD Research Laboratory · v0.13.3</span>
 
 ![mGFD logo](logo/logo-light.svg){ .mgfd-wordmark .logo-light-only }
 ![mGFD logo](logo/logo-dark.svg){ .mgfd-wordmark .logo-dark-only }
@@ -25,8 +25,8 @@ Reproducible numerical benchmarks, 100 area-calibrated point clouds across 20 re
 </div>
 
 <div class="mgfd-hero-actions" markdown="block">
-[Explore v0.13.2 Results](results/index.md){ .md-button .md-button--primary }
-[v0.13.1 vs v0.13.2](results/version-history.md){ .md-button }
+[Explore v0.13.3 Results](results/index.md){ .md-button .md-button--primary }
+[Version History](results/version-history.md){ .md-button }
 [20 Real Lakes](datasets.md){ .md-button }
 [Full Methodology](methodology.md){ .md-button }
 </div>
@@ -36,7 +36,7 @@ Reproducible numerical benchmarks, 100 area-calibrated point clouds across 20 re
 <div class="mgfd-stats">
   <div class="mgfd-stat">
     <span class="mgfd-stat-value">5,770</span>
-    <span class="mgfd-stat-label">Validated runs across 20 real lakes (v0.13.2)</span>
+    <span class="mgfd-stat-label">Validated runs across 20 real lakes (v0.13.3)</span>
   </div>
   <div class="mgfd-stat">
     <span class="mgfd-stat-value">0</span>
@@ -47,7 +47,7 @@ Reproducible numerical benchmarks, 100 area-calibrated point clouds across 20 re
     <span class="mgfd-stat-label">Median 4th-order Poisson RMSE at Scale 5</span>
   </div>
   <div class="mgfd-stat">
-    <span class="mgfd-stat-value">5.95x</span>
+    <span class="mgfd-stat-value">12.2x</span>
     <span class="mgfd-stat-label">CUDA NativeAMG speedup over CPU spsolve (RTX 4060)</span>
   </div>
 </div>
@@ -71,11 +71,11 @@ Median accuracy, convergence orders, and CPU vs CUDA runtimes across 20 lakes an
 <div class="mgfd-card" markdown="block">
 <span class="mgfd-card-tag">02 · Version tracking</span>
 
-### Release comparison (`v0.13.1` vs `v0.13.2`)
+### Release comparison (`v0.13.1` to `v0.13.3`)
 
-Every release archives its complete CSV metrics and hardware metadata under `results/history/`, allowing transparent side-by-side accuracy and timing comparisons.
+Every release archives its complete CSV metrics and hardware metadata under `results/history/`, allowing transparent side-by-side accuracy and timing comparisons (`2.10x` faster overall and `3.12x` on CUDA in `v0.13.3`).
 
-[View v0.13.1 vs v0.13.2 &rarr;](results/version-history.md){ .mgfd-card-link }
+[View version history &rarr;](results/version-history.md){ .mgfd-card-link }
 </div>
 
 <div class="mgfd-card" markdown="block">

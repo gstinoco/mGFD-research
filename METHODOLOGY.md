@@ -1,6 +1,6 @@
 <div align="center">
 
-# Mathematical Methodology: mGFD v0.13.2
+# Mathematical Methodology: mGFD v0.13.3
 
 *Meshless Generalized Finite Difference operators, fourth-order reconstruction, adaptivity, and Algebraic Multigrid*
 
@@ -74,7 +74,7 @@ For the linear system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ to admit a co
 
 ## 2. Dimensionless Row Scaling and Moore-Penrose Pseudoinverse
 
-When node spacing $h_i \ll 1$, powers of $\Delta x_j$ and $\Delta y_j$ span different orders of magnitude and inflate the condition number of $M$. To eliminate scale-dependent ill-conditioning, `mGFD` normalizes local neighbor offsets by the star radius $r_{\max} = \max_{1 \le j \le n_i} \|p_j - p_i\|_2$:
+When node spacing $h_i \ll 1$, powers of $\Delta x_j$ and $\Delta y_j$ span different orders of magnitude and inflate the condition number of $M$. To avoid scale-dependent ill-conditioning, `mGFD` normalizes neighbor offsets by $r_{\max} = \max_{1 \le j \le n_i} \|p_j - p_i\|_2$:
 
 $$\hat{x}_j = \frac{\Delta x_j}{r_{\max}}, \qquad \hat{y}_j = \frac{\Delta y_j}{r_{\max}}.$$
 
@@ -96,13 +96,13 @@ The $14 \times n_i$ row-scaled consistency system is solved via the same Moore-P
 
 ### The Lebesgue Stability Cascade
 
-Near sharp inlets or island tips, a fourth-order star can become geometrically one-sided. High-degree polynomial extrapolation on skewed nodes produces large alternating stencil coefficients, analogous to Runge's phenomenon in 1D interpolation. In a global PDE matrix, even a few such rows can create positive real eigenvalues and destabilize transient integration.
+Near sharp inlets or island tips, a fourth-order star can become geometrically one-sided. High-degree extrapolation on skewed nodes produces large alternating stencil coefficients, analogous to Runge's phenomenon in 1D interpolation. Even a few such rows can create positive real eigenvalues in the global matrix.
 
 To preserve fourth-order convergence in the interior without risking spectral blow-up near irregular boundaries, `mGFD` evaluates a local Lebesgue stability ratio on every diffusive or elliptic row:
 
 $$\Lambda_i = \frac{1}{|\Gamma_0|} \sum_{j=1}^{n_i} |\Gamma_j|.$$
 
-A row is accepted at order 4 only if $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$ (or a tighter $\Lambda_i \le 1.5$ on stars touching Neumann boundary nodes to prevent Schur-complement boundary feedback). If a boundary-adjacent star violates this condition, the solver drops that individual row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the second-order $`O(h^2)`$ SVD stencil. Interior stars remain fourth order across almost the entire domain, keeping global errors at $\mathcal{O}(h^4)$ while ensuring $`\max \operatorname{Re}(\lambda) < 0`$.
+A row stays at order 4 only when $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$ (or $\Lambda_i \le 1.5$ near Neumann boundaries to prevent Schur-complement feedback). If a boundary-adjacent star violates this condition, the solver drops that single row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the second-order $`O(h^2)`$ SVD stencil. Almost every interior star stays fourth order, keeping global accuracy at $\mathcal{O}(h^4)$ with $`\max \operatorname{Re}(\lambda) < 0`$.
 
 ### Direct Fourth-Order Differential Operators
 
@@ -112,7 +112,7 @@ Because the 14-monomial basis explicitly contains the fourth derivatives $u_{xxx
 
 ### Quadrant-Balanced Stencils
 
-Standard nearest-neighbor queries near concave shorelines often cluster all neighbors on one side of $p_i$. `find_neighbors_balanced` partitions candidate nodes into four Cartesian quadrants around $p_i$ and picks nodes round-robin across quadrants until the minimum neighbor count is met and the angular moment matrix satisfies $\kappa(M M^T) < 100$. For boundary nodes, an explicit interior-coupling audit checks that every boundary star includes nearby interior nodes instead of relying exclusively on adjacent boundary points.
+Standard nearest-neighbor queries near concave shorelines often cluster all neighbors on one side of $p_i$. `find_neighbors_balanced` partitions candidate nodes into four Cartesian quadrants around $p_i$ and picks nodes round-robin across quadrants until the minimum neighbor count is met and the angular moment matrix satisfies $\kappa(M M^T) < 100$. For boundary nodes, an explicit interior-coupling audit verifies that every boundary star includes nearby interior points alongside adjacent boundary nodes.
 
 ### Dirichlet and Ghost-Node Neumann Boundary Conditions
 
@@ -136,7 +136,7 @@ When a stationary elliptic problem has purely Neumann boundary conditions ($\Gam
 
 ### Operator-Split Upwinding
 
-In advection-dominated transport, central stencils produce spurious spatial oscillations when the cell Péclet number is large. Restricting all candidate neighbors to the upstream half-plane $\vec{v}(p_i) \cdot (\Delta x_j, \Delta y_j) \le 0$ resolves advective causality, as illustrated in Fig. 3.
+In advection-dominated transport, central stencils produce spurious spatial oscillations when the cell Péclet number is large. Selecting neighbors strictly inside the upstream half-plane $\vec{v}(p_i) \cdot (\Delta x_j, \Delta y_j) \le 0$ restores directional causality (Fig. 3).
 
 <div align="center">
   <img src="docs/images/methodology_upwind.png" alt="Upwind neighbor selection" width="420" style="background-color: #ffffff; padding: 10px; border-radius: 8px; margin: 15px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.08);">
@@ -166,7 +166,7 @@ For the wave equation $\frac{\partial^2 u}{\partial t^2} + \eta \frac{\partial u
 
 $$K = K_{\text{sym}} + K_{\text{skew}}, \qquad K_{\text{skew}} = \frac{1}{2}(K - K^T) \ne 0.$$
 
-Even when every eigenvalue of $K$ lies in the open left half-plane ($\max \operatorname{Re}(\lambda) < 0$), high-frequency grid modes appear as complex conjugate pairs $\lambda = -\mu \pm i \omega$. In the second-order wave equation, their exact semi-discrete growth rate is $\operatorname{Re}(\sqrt{\lambda}) \approx |\omega| / (2\sqrt{\mu}) \propto c/h > 0$, which destabilizes long-horizon undamped integrations unless grid-scale modes are attenuated.
+Even when every eigenvalue of $K$ lies in the open left half-plane ($\max \operatorname{Re}(\lambda) < 0$), high-frequency grid modes appear as complex conjugate pairs $\lambda = -\mu \pm i \omega$. Their exact semi-discrete growth rate is $\operatorname{Re}(\sqrt{\lambda}) \approx |\omega| / (2\sqrt{\mu}) \propto c/h > 0$. Without high-frequency damping, undamped wave runs eventually grow unstable.
 
 Time integration uses the exact $(u, v, a)$ Newmark-$\beta$ and Hilber-Hughes-Taylor ($\alpha$, default $\alpha = 0.0$, default $\beta = 0.25$ for `order=2`) family:
 
@@ -180,9 +180,9 @@ followed by re-synchronizing acceleration via $\mathbf{a}^{n+1} = K \mathbf{u}^{
 
 $$F_3(\lambda) = 1 + \frac{(\tau_f \lambda)^3}{(1 - \tau_f \lambda)^3}.$$
 
-For resolved physical waves ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), $F_3(\lambda) = 1 - O((k h_{\text{avg}})^6)$ per step, so cumulative global filter error over $O(1/h)$ steps is $O(h^5)$, strictly below both $O(h^2)$ and $O(h^4)$ spatial truncation error. On grid-scale modes ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ damps asymmetric energy growth at rate $O(c/h)$. The filter operator $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ shares the sparsity pattern of $K$ (no $K^2$ fill-in) and has a constant $O(1)$ condition number independent of $N$; on CPU `spsolve` it is pre-factorized once via SuperLU, and on iterative CPU and CUDA backends it solves in a few Jacobi-BiCGSTAB iterations without building a second AMG hierarchy.
+For resolved physical waves ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), $F_3(\lambda) = 1 - O((k h_{\text{avg}})^6)$ per step, so cumulative global filter error over $O(1/h)$ steps is $O(h^5)$, strictly below both $O(h^2)$ and $O(h^4)$ spatial truncation error. On grid-scale modes ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ damps asymmetric energy growth at rate $O(c/h)$. The filter operator $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ shares the sparsity pattern of $K$ (no $K^2$ fill-in) and has a constant $O(1)$ condition number independent of $N$; on CPU `spsolve` it is pre-factorized once via SuperLU, on iterative CPU backends it uses pre-allocated Numba/SciPy Krylov workspaces, and on CUDA it runs through a captured 4-iteration CUDA Graph Jacobi-BiCGSTAB kernel without building a second AMG hierarchy.
 
-When strictly symmetric interior operators are explicitly requested at second order (`spatial_order=2, symmetric=True`), `mGFD` still provides **Conservative Laplacian Symmetrization**. Symmetrizing the positive off-diagonal entries of the interior-interior block $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while preserving 100% of the interior-to-boundary coupling $K_{\Omega\Gamma}$ gives:
+At second order (`spatial_order=2, symmetric=True`), `mGFD` also supports **Conservative Laplacian Symmetrization**. Symmetrizing the positive off-diagonal entries of the interior-interior block $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ while preserving 100% of the interior-to-boundary coupling $K_{\Omega\Gamma}$ gives:
 
 $$G_{\Omega\Omega,\text{sym}} = \frac{1}{2}(G_{\Omega\Omega} + G_{\Omega\Omega}^T), \qquad D_{ii} = -\sum_{j \in \Omega, j \ne i} (G_{\Omega\Omega,\text{sym}})_{ij} - \sum_{j \in \Gamma} (K_{\Omega\Gamma})_{ij}, \qquad K_{\Omega\Omega} = G_{\Omega\Omega,\text{sym}} + \operatorname{diag}(D),$$
 
@@ -215,7 +215,7 @@ K_{N\Omega}^{(\hat{n})} & K_{ND}^{(\hat{n})} & K_{NN}^{(\hat{n})}
 \end{pmatrix},
 ```
 
-where $c_{\text{lhs}} = 1$, $\beta_\alpha = \theta \Delta t$ for parabolic $\theta$-stepping, and $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$, $`\beta_\alpha = \beta (1 + \alpha) \Delta t^2`$ for Newmark/HHT-α wave stepping. Because the left-hand side matrix does not change across time steps, direct sparse LU factorization (`spsolve`) or the Algebraic Multigrid hierarchy (`NativeAMG`) is constructed once at $t = 0$ and reused across every time step.
+where $c_{\text{lhs}} = 1$, $\beta_\alpha = \theta \Delta t$ for parabolic $\theta$-stepping, and $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$, $`\beta_\alpha = \beta (1 + \alpha) \Delta t^2`$ for Newmark/HHT-α wave stepping. The left-hand side matrix is constant in time. Direct LU (`spsolve`) or the `NativeAMG` hierarchy therefore builds once at $t = 0$ and is reused across every step.
 
 ## 6. Meshless $h$-Adaptivity and Algebraic Multigrid (`NativeAMG`)
 
@@ -223,19 +223,19 @@ where $c_{\text{lhs}} = 1$, $\beta_\alpha = \theta \Delta t$ for parabolic $\the
 
 Solutions with sharp localized peaks or steep internal layers waste degrees of freedom under uniform refinement. `Solver.solve_adaptive` executes an iterative solve-estimate-mark-refine loop directly on the point cloud:
 
-1. **Error Estimation (`compute_error_indicator`):** Evaluates a nodal indicator $\eta_i$ using local gradient magnitude (`gradient`), discrete Laplacian curvature (`curvature`), hierarchical defect between fourth-order and second-order reconstructions (`residual`), or a physically scaled combination (`combined`).
-2. **Dörfler Bulk Marking:** Sorts nodes by decreasing $\eta_i$ and marks the minimal subset $\mathcal{M}$ capturing a prescribed fraction $\theta \in (0, 1)$ of the total squared error ($\sum_{i \in \mathcal{M}} \eta_i^2 \ge \theta \sum_{i=1}^m \eta_i^2$), followed by 2:1 local gradation closure so adjacent spacings never jump abruptly.
-3. **Zero-Leakage Node Insertion (`refine_cloud`):** Inserts new interior nodes at the largest angular-sector Voronoi void centroids around each marked node. Candidate insertions are screened against local boundary spacing ratios and outward-normal half-plane tests so no node can leak outside non-convex coastlines or inside islands.
+1. Error estimation (`compute_error_indicator`): evaluates a nodal indicator $\eta_i$ using local gradient magnitude (`gradient`), discrete Laplacian curvature (`curvature`), hierarchical defect between fourth-order and second-order reconstructions (`residual`), or a physically scaled combination (`combined`).
+2. Dörfler bulk marking: sorts nodes by decreasing $\eta_i$ and marks the minimal subset $\mathcal{M}$ capturing a prescribed fraction $\theta \in (0, 1)$ of the total squared error ($\sum_{i \in \mathcal{M}} \eta_i^2 \ge \theta \sum_{i=1}^m \eta_i^2$), followed by 2:1 local gradation closure so adjacent spacings never jump abruptly.
+3. Zero-leakage node insertion (`refine_cloud`): inserts new interior nodes at the largest angular-sector Voronoi void centroids around each marked node. Candidate insertions are screened against local boundary spacing ratios and outward-normal half-plane tests so no node can leak outside non-convex coastlines or inside islands.
 
 ### Preconditioned Krylov Solvers and `NativeAMG`
 
-Direct sparse LU factorization scales superlinearly in memory and time on large 2D clouds, especially at `spatial_order=4` where each row has ~25 non-zeros. `mGFD` includes preconditioned Krylov solvers (`cg`, `bicgstab`, `gmres`) with `jacobi`, `ilu`, and Algebraic Multigrid (`amg`) preconditioners on both CPU and CUDA GPU.
+Direct sparse LU factorization scales superlinearly in memory and time on large 2D clouds, especially at `spatial_order=4` where each row has ~25 non-zeros. `mGFD` pairs Krylov solvers (`cg`, `bicgstab`, `gmres`) with `jacobi`, `ilu`, and `amg` on CPU and CUDA.
 
 Inside `LinearSystemSolver`, Dirichlet identity rows are eliminated algebraically before iteration, and every remaining interior row is sign-normalized ($D_s A x = D_s b$) to maintain a positive diagonal. `NativeAMG` builds a multilevel V-cycle hierarchy using Numba-compiled 3-pass uncoupled greedy aggregation. To classify operator symmetry automatically across all PDE classes, `NativeAMG` measures the scale-invariant diagonal-normalized asymmetry:
 
 $$\alpha_{\text{asym}} = \frac{\|D^{-1} A - (D^{-1} A)^T\|_F}{\|D^{-1} A\|_F}.$$
 
-When $\alpha_{\text{asym}} \le 0.50$ (symmetric elliptic, parabolic, hyperbolic, and mixed-Neumann operators), `NativeAMG` uses **Smoothed Aggregation (SA-AMG)** with damped Jacobi prolongation smoothing. When $\alpha_{\text{asym}} > 0.50$ (strongly non-symmetric upwind advection and singular perturbation), it switches to **Unsmoothed Aggregation (UA-AMG)** ($P = T$, $R = T^T$) to avoid unstable coarse-grid coupling. On CPU, symmetric forward/backward Gauss-Seidel smoothing preserves preconditioner symmetry for PCG; on CUDA, a VRAM-resident fused damped-Jacobi V-cycle with a direct GPU coarse solve avoids host-device transfers at every time step and warm-starts each transient solve from $\mathbf{u}^n$.
+When $\alpha_{\text{asym}} \le 0.50$ (symmetric elliptic, parabolic, hyperbolic, and mixed-Neumann operators), `NativeAMG` uses **Smoothed Aggregation (SA-AMG)** with damped Jacobi prolongation smoothing. When $\alpha_{\text{asym}} > 0.50$ (strongly non-symmetric upwind advection and singular perturbation), it switches to **Unsmoothed Aggregation (UA-AMG)** ($P = T$, $R = T^T$) to avoid unstable coarse-grid coupling. On CPU, symmetric forward/backward Gauss-Seidel smoothing (upgraded automatically to deterministic Hybrid Block-Parallel Symmetric Gauss-Seidel when `nnz >= 450,000` and block locality is at least `0.80`) paired with a pure-Numba dense LU coarse solver preserves preconditioner symmetry for PCG with zero OpenMP/OpenBLAS contention; on CUDA, a VRAM-resident CUDA Graph V-cycle built from native CUDA C kernels eliminates host-device transfers and launch overhead at every time step while warm-starting each transient solve from $\mathbf{u}^n$.
 
 ## 7. Discontinuous Coefficients (Multilayer Interfaces)
 

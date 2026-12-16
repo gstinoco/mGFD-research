@@ -1,9 +1,9 @@
 """
-run_studies - Focused Scientific Studies for mGFD v0.13.2
+codes.run_studies - Focused Scientific Studies for mGFD v0.13.3
 
 Overview:
     Executes three targeted scientific studies on the 5 representative lakes to evaluate
-    mGFD v0.13.2 advances in depth:
+    mGFD v0.13.3 solvers and operators in depth:
       1. Fourth-order Biharmonic operator accuracy and coupled BVP convergence.
       2. Meshless h-adaptivity (Solver.solve_adaptive) vs uniform refinement.
       3. Linear solver and NativeAMG scaling across Scales 1..5 (CPU vs CUDA GPU).
@@ -13,6 +13,7 @@ Public API:
     run_adaptivity_study        Compare solve_adaptive vs uniform refinement on steep peak.
     run_amg_scaling_study       Benchmark spsolve, ILU, Krylov, and AMG on Scales 1..5.
     run_all_studies             Execute selected or all three focused studies.
+    main                        Parse CLI arguments and launch selected studies.
 
 Credits:
     All the codes presented below were developed by:
@@ -50,11 +51,11 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 
 _CODES_DIR = os.path.dirname(os.path.abspath(__file__))
 _RESEARCH_DIR = os.path.dirname(_CODES_DIR)
@@ -64,17 +65,24 @@ for _p in (_SRC_DIR, _CODES_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from metrics import compute_error_metrics
-from mGFD import PDE, Cloud, Dirichlet, Solver, compute_neighbors
-from mGFD.io import load_cloud
-from mGFD.spatial import compute_sparse_matrix
-from problems import build_problem
+from metrics import compute_error_metrics  # noqa: E402
+from mGFD import PDE, Cloud, Dirichlet, Solver, compute_neighbors  # noqa: E402
+from mGFD.io import load_cloud  # noqa: E402
+from mGFD.spatial import compute_sparse_matrix  # noqa: E402
+from problems import build_problem  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
 
 def _has_cuda() -> bool:
-    """Return True if CuPy is installed and a CUDA GPU device is accessible."""
+    """
+    Return True if CuPy is installed and a CUDA GPU device is accessible.
+
+    Returns
+    -------
+    available : bool
+        ``True`` when CuPy detects an available CUDA device, ``False`` otherwise.
+    """
     try:
         import cupy as cp
 
@@ -84,7 +92,16 @@ def _has_cuda() -> bool:
 
 
 def _load_cfg_and_manifest() -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """Load codes/config.json and data/manifest.json."""
+    """
+    Load ``codes/config.json`` and ``data/manifest.json``.
+
+    Returns
+    -------
+    cfg : dict
+        Parsed benchmark configuration dictionary.
+    manifest : dict
+        Parsed lake point-cloud manifest dictionary.
+    """
     with open(os.path.join(_CODES_DIR, "config.json"), "r", encoding="utf-8") as f:
         cfg = json.load(f)
     with open(os.path.join(_RESEARCH_DIR, "data", "manifest.json"), "r", encoding="utf-8") as f:
@@ -93,7 +110,20 @@ def _load_cfg_and_manifest() -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 
 def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
-    """Evaluate direct 14/15-term Biharmonic operator accuracy and coupled BVP convergence."""
+    """
+    Evaluate direct 14/15-term Biharmonic operator accuracy and coupled BVP convergence.
+
+    Parameters
+    ----------
+    verbose : bool, default=True
+        Log progress and saved CSV path when ``True``.
+
+    Returns
+    -------
+    results_df : pandas.DataFrame
+        Error and timing table written to ``results/metrics/study_biharmonic.csv``.
+    """
+    # 1. Load study configuration and build 14/15-term Biharmonic stencils
     cfg, manifest = _load_cfg_and_manifest()
     metrics_dir = os.path.join(_RESEARCH_DIR, "results", "metrics")
     os.makedirs(metrics_dir, exist_ok=True)
@@ -110,11 +140,67 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
     L15[:14] = L14
     L15[14] = 3.0
 
+    def w_bc(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
+        """
+        Evaluate the auxiliary Laplacian boundary condition ``w = nabla^2 u``.
+
+        Parameters
+        ----------
+        xx : ndarray of float, shape (n,)
+            Horizontal coordinates.
+        yy : ndarray of float, shape (n,)
+            Vertical coordinates.
+
+        Returns
+        -------
+        values : ndarray of float, shape (n,)
+            Dirichlet values ``-2 * pi^2 * sin(pi * x) * sin(pi * y)``.
+        """
+        return -2.0 * (np.pi**2) * np.sin(np.pi * xx) * np.sin(np.pi * yy)
+
+    def f_bih(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
+        """
+        Evaluate the Biharmonic forcing term ``nabla^4 u``.
+
+        Parameters
+        ----------
+        xx : ndarray of float, shape (n,)
+            Horizontal coordinates.
+        yy : ndarray of float, shape (n,)
+            Vertical coordinates.
+
+        Returns
+        -------
+        values : ndarray of float, shape (n,)
+            Source values ``4 * pi^4 * sin(pi * x) * sin(pi * y)``.
+        """
+        return 4.0 * (np.pi**4) * np.sin(np.pi * xx) * np.sin(np.pi * yy)
+
+    def u_bc(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
+        """
+        Evaluate the primary Dirichlet boundary condition for the coupled BVP.
+
+        Parameters
+        ----------
+        xx : ndarray of float, shape (n,)
+            Horizontal coordinates.
+        yy : ndarray of float, shape (n,)
+            Vertical coordinates.
+
+        Returns
+        -------
+        values : ndarray of float, shape (n,)
+            Dirichlet values ``sin(pi * x) * sin(pi * y)``.
+        """
+        return np.sin(np.pi * xx) * np.sin(np.pi * yy)
+
     if verbose:
         logger.info(
-            f"\n=== Study 2: Fourth-Order Biharmonic Operator & Coupled BVP (5 lakes x {len(scales)} scales) ==="
+            "\n=== Study 2: Fourth-Order Biharmonic Operator & Coupled BVP "
+            f"(5 lakes x {len(scales)} scales) ==="
         )
 
+    # 2. Evaluate direct operators and coupled BVP across lakes and scales
     for lake in lakes:
         for scale in scales:
             sc_info = manifest["lakes"][lake]["scales"][scale]
@@ -123,7 +209,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
             inner = p[:, 2] == 0
             h_emp = float(sc_info["empirical_h"])
 
-            # 1. Direct 14-term & 15-term Biharmonic operator accuracy on smooth trigonometric field
+            # Direct 14-term and 15-term Biharmonic operator accuracy on trigonometric field
             vec4 = compute_neighbors(p, nvec=25, min_neighbors=20)
             u_trig = np.sin(np.pi * x) * np.sin(np.pi * y)
             b_exact = 4.0 * (np.pi**4) * u_trig
@@ -167,11 +253,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                 }
             )
 
-            # 2. Coupled simply-supported Biharmonic BVP: nabla^2 w = f, nabla^2 u = w (O(h^2) vs O(h^4))
-            w_bc = lambda xx, yy: -2.0 * (np.pi**2) * np.sin(np.pi * xx) * np.sin(np.pi * yy)
-            f_bih = lambda xx, yy: 4.0 * (np.pi**4) * np.sin(np.pi * xx) * np.sin(np.pi * yy)
-            u_bc = lambda xx, yy: np.sin(np.pi * xx) * np.sin(np.pi * yy)
-
+            # Coupled simply-supported Biharmonic BVP: nabla^2 w = f, nabla^2 u = w
             for order, nvec in ((2, 16), (4, 25)):
                 t_bvp = time.perf_counter()
                 c1 = Cloud.from_array(p)
@@ -212,6 +294,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
         if verbose:
             logger.info(f"  Biharmonic study completed for {lake}")
 
+    # 3. Persist Biharmonic study results
     df = pd.DataFrame(rows)
     out = os.path.join(metrics_dir, "study_biharmonic.csv")
     df.to_csv(out, index=False)
@@ -221,7 +304,20 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
 
 
 def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
-    """Compare Solver.solve_adaptive() vs uniform Scales 1..4 on a steep localized Gaussian peak."""
+    """
+    Compare ``Solver.solve_adaptive()`` vs uniform Scales 1..4 on a localized peak.
+
+    Parameters
+    ----------
+    verbose : bool, default=True
+        Log progress and saved CSV path when ``True``.
+
+    Returns
+    -------
+    results_df : pandas.DataFrame
+        Error and node-count table written to ``results/metrics/study_adaptivity.csv``.
+    """
+    # 1. Load study configuration and target Gaussian peak parameters
     cfg, manifest = _load_cfg_and_manifest()
     metrics_dir = os.path.join(_RESEARCH_DIR, "results", "metrics")
     showcase_root = os.path.join(_RESEARCH_DIR, "results", "showcase")
@@ -233,9 +329,11 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
 
     if verbose:
         logger.info(
-            "\n=== Study 3: Meshless h-Adaptivity vs Uniform Refinement (5 lakes, alpha=80 peak) ==="
+            "\n=== Study 3: Meshless h-Adaptivity vs Uniform Refinement "
+            "(5 lakes, alpha=80 peak) ==="
         )
 
+    # 2. Compare uniform and adaptive refinement across representative lakes
     for lake in lakes:
         slug = manifest["lakes"][lake]["slug"]
         p1 = load_cloud(
@@ -246,15 +344,43 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
         idx_c = int(np.argmin((inner1[:, 0] - xm) ** 2 + (inner1[:, 1] - ym) ** 2))
         xc, yc = float(inner1[idx_c, 0]), float(inner1[idx_c, 1])
 
-        u_exact = lambda xx, yy: np.exp(-alpha * ((xx - xc) ** 2 + (yy - yc) ** 2))
-        f_src = (
-            lambda xx, yy: 4.0
-            * alpha
-            * (alpha * ((xx - xc) ** 2 + (yy - yc) ** 2) - 1.0)
-            * u_exact(xx, yy)
-        )
+        def u_exact(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
+            """
+            Evaluate the steep localized Gaussian peak analytical solution.
 
-        # 1. Uniform baseline across Scales 1..4
+            Parameters
+            ----------
+            xx : ndarray of float, shape (n,)
+                Horizontal coordinates.
+            yy : ndarray of float, shape (n,)
+                Vertical coordinates.
+
+            Returns
+            -------
+            values : ndarray of float, shape (n,)
+                Exact Gaussian peak values centered at ``(xc, yc)``.
+            """
+            return np.exp(-alpha * ((xx - xc) ** 2 + (yy - yc) ** 2))
+
+        def f_src(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
+            """
+            Evaluate the Poisson source term matching the localized Gaussian peak.
+
+            Parameters
+            ----------
+            xx : ndarray of float, shape (n,)
+                Horizontal coordinates.
+            yy : ndarray of float, shape (n,)
+                Vertical coordinates.
+
+            Returns
+            -------
+            values : ndarray of float, shape (n,)
+                Manufactured Laplacian source values ``nabla^2 u_exact``.
+            """
+            return 4.0 * alpha * (alpha * ((xx - xc) ** 2 + (yy - yc) ** 2) - 1.0) * u_exact(xx, yy)
+
+        # Uniform baseline across Scales 1..4
         for scale in ("1", "2", "3", "4"):
             p_u = load_cloud(
                 os.path.join(_RESEARCH_DIR, manifest["lakes"][lake]["scales"][scale]["cloud_csv"])
@@ -288,7 +414,7 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                     }
                 )
 
-        # 2. Adaptive refinement starting from Scale 1 (0, 1, 2, 3 refinement passes)
+        # Adaptive refinement starting from Scale 1 (0, 1, 2, 3 refinement passes)
         for order, nvec in ((2, 16), (4, 25)):
             level_clouds: List[np.ndarray] = []
             for n_pass in (0, 1, 2, 3):
@@ -349,6 +475,7 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
         if verbose:
             logger.info(f"  h-Adaptivity study completed for {lake}")
 
+    # 3. Persist h-adaptivity study results
     df = pd.DataFrame(rows)
     out = os.path.join(metrics_dir, "study_adaptivity.csv")
     df.to_csv(out, index=False)
@@ -358,7 +485,21 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
 
 
 def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
-    """Benchmark spsolve, Krylov+ILU, and NativeAMG (CPU & CUDA) across Scales 1..5."""
+    """
+    Benchmark spsolve, Krylov+ILU, and NativeAMG (CPU & CUDA) across Scales 1..5.
+
+    Parameters
+    ----------
+    verbose : bool, default=True
+        Log progress and saved CSV path when ``True``.
+
+    Returns
+    -------
+    results_df : pandas.DataFrame
+        Runtime and iteration scaling table written to
+        ``results/metrics/study_amg_scaling.csv``.
+    """
+    # 1. Load scaling configuration and solver targets
     cfg, manifest = _load_cfg_and_manifest()
     metrics_dir = os.path.join(_RESEARCH_DIR, "results", "metrics")
     os.makedirs(metrics_dir, exist_ok=True)
@@ -373,6 +514,7 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
     if verbose:
         logger.info(f"\n=== Study 4: Linear Solver & AMG Scaling (Scales 1..5, cuda={cuda_ok}) ===")
 
+    # 2. Benchmark direct, Krylov+ILU, and NativeAMG solvers across scales
     for lake in lakes:
         avail_scales = sorted(manifest["lakes"][lake]["scales"].keys(), key=int)
         for scale in avail_scales:
@@ -392,7 +534,7 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
                     for lin_solver, precond, dev in solver_specs:
                         cloud = Cloud.from_array(p)
                         prob = build_problem(prob_name, cloud)
-                        # Cap transient horizon on Scale 5 to keep multi-solver comparison crisp while measuring per-step scaling
+                        # Cap transient horizon on Scale 5 to measure per-step scaling
                         t_span = prob.t_span
                         if prob.order > 0 and scale == "5" and t_span is not None:
                             t_span = (t_span[0], min(t_span[1], 0.1))
@@ -451,7 +593,8 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
                             )
                         except Exception as exc:
                             logger.warning(
-                                f"  Scaling warning {lake}/S{scale} {prob_name} o={order} {lin_solver}/{dev}: {exc}"
+                                f"  Scaling warning {lake}/S{scale} {prob_name} "
+                                f"o={order} {lin_solver}/{dev}: {exc}"
                             )
                             rows.append(
                                 {
@@ -476,6 +619,7 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
             if verbose:
                 logger.info(f"  AMG scaling completed for {lake} Scale {scale} (N={p.shape[0]:,})")
 
+    # 3. Persist AMG scaling study results
     df = pd.DataFrame(rows)
     out = os.path.join(metrics_dir, "study_amg_scaling.csv")
     df.to_csv(out, index=False)
@@ -485,7 +629,22 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
 
 
 def run_all_studies(selected: Optional[List[str]] = None, verbose: bool = True) -> None:
-    """Execute the three focused v0.13.2 scientific studies."""
+    """
+    Execute the three focused mGFD scientific studies.
+
+    Parameters
+    ----------
+    selected : list of str, optional
+        Subset of study keys from ``{'biharmonic', 'adaptivity', 'amg'}``.
+        Runs all three studies when ``None``.
+    verbose : bool, default=True
+        Log progress messages for each executed study when ``True``.
+
+    Raises
+    ------
+    ValueError
+        If any entry in ``selected`` is not a recognized study key.
+    """
     study_map = {
         "biharmonic": run_biharmonic_study,
         "adaptivity": run_adaptivity_study,
@@ -499,9 +658,12 @@ def run_all_studies(selected: Optional[List[str]] = None, verbose: bool = True) 
 
 
 def main() -> None:
-    """Parse CLI arguments and run selected focused scientific studies."""
+    """
+    Parse CLI arguments and run selected focused scientific studies.
+    """
+    # 1. Configure logging and parse CLI arguments
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    parser = argparse.ArgumentParser(description="Run focused mGFD v0.13.2 scientific studies.")
+    parser = argparse.ArgumentParser(description="Run focused mGFD v0.13.3 scientific studies.")
     parser.add_argument(
         "--studies",
         nargs="*",
@@ -520,6 +682,8 @@ def main() -> None:
         help="Optional archive folder tag used with --archive (default: v<mGFD.__version__>).",
     )
     args = parser.parse_args()
+
+    # 2. Run selected studies and archive optional snapshot
     run_all_studies(selected=args.studies, verbose=True)
     if args.archive:
         from versioning import archive_metrics

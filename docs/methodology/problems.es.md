@@ -81,7 +81,7 @@ $$u_{\text{ex}}(x, y, t) = e^{-2 \pi^2 \nu t} \sin(\pi x) \sin(\pi y), \qquad u(
 
 - Condición de frontera: Dirichlet dependiente del tiempo $u = u_{\text{ex}}(x, y, t)$ en $\partial \Omega$.
 
-Como el campo decae más de un orden de magnitud durante $t \in [0, 1]$, cualquier error temporal mayor a $O(\Delta t^4)$ limita de inmediato la precisión del operador espacial de cuarto orden. La prueba comprueba el acoplamiento automático con `BDF4` en `v0.13.2`.
+Como el campo decae más de un orden de magnitud durante $t \in [0, 1]$, cualquier error temporal mayor a $O(\Delta t^4)$ limita de inmediato la precisión del operador espacial de cuarto orden. La prueba comprueba el acoplamiento automático con `BDF4` introducido en `v0.13.2`.
 
 ### 5. `Heat_Neumann`
 

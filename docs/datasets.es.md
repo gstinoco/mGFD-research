@@ -68,7 +68,7 @@ Conteos exactos registrados en `data/manifest.json`:
 | Zempoala | 0.2098 | 1 | 2.45 | 724 | 1,530 | 3,591 | 8,784 | 36,501 | 50.4x |
 | Zirahuen | 0.4951 | 0 | 1.11 | 693 | 1,422 | 3,479 | 8,626 | 36,287 | 52.4x |
 
-## Cargar una nube de lago en `mGFD v0.13.2`
+## Cargar una nube de lago en `mGFD v0.13.3`
 
 Cada archivo `<Slug>_cloud.csv` guarda una matriz $m \times 3$ con columnas `[x, y, flag]` (`0` interior, `1` borde exterior, `2` frontera de isla) sin necesidad de archivos de malla:
 

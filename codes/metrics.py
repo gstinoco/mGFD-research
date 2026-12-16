@@ -1,5 +1,5 @@
 """
-metrics - Standardized Accuracy and Convergence Metrics for mGFD Research
+codes.metrics - Standardized Accuracy and Convergence Metrics for mGFD Research
 
 Overview:
     Computes uniform and area-weighted error metrics for stationary and transient
@@ -40,15 +40,27 @@ Last Modification:
 from typing import Dict, Sequence
 
 import numpy as np
-
 from mGFD.utils import poly_area
 
 
 def compute_local_areas(p: np.ndarray, vec: np.ndarray) -> np.ndarray:
     """
-    compute_local_areas
-    Compute local polygon area weights around each node by angularly sorting its valid
-    neighbor ring before applying the shoelace formula.
+    Compute local polygon area weights around each cloud node.
+
+    Each node's valid neighbor indices are sorted angularly around the node before
+    applying the shoelace polygon area formula.
+
+    Parameters
+    ----------
+    p : ndarray of float64, shape (m, 3)
+        Point cloud array with columns ``[x, y, flag]``.
+    vec : ndarray of int64, shape (m, nvec)
+        Neighbor index table per node, with unused slots padded by ``-1``.
+
+    Returns
+    -------
+    areas : ndarray of float64, shape (m,)
+        Estimated local polygon area around each node.
     """
     p_arr = np.asarray(p, dtype=np.float64)
     vec_arr = np.asarray(vec, dtype=np.int64)
@@ -72,15 +84,34 @@ def compute_error_metrics(
     p: np.ndarray, vec: np.ndarray, u_ap: np.ndarray, u_ex: np.ndarray
 ) -> Dict[str, float]:
     """
-    compute_error_metrics
-    Compute standardized unweighted RMSE, area-weighted RMSE, L_inf max absolute error,
-    and relative L_2 error for 1D stationary or 2D transient solutions.
+    Compute unweighted RMSE, area-weighted RMSE, ``L_inf``, and relative ``L_2`` errors.
+
+    Supports both 1D stationary fields and 2D transient solution arrays.
+
+    Parameters
+    ----------
+    p : ndarray of float64, shape (m, 3)
+        Point cloud array with columns ``[x, y, flag]``.
+    vec : ndarray of int64, shape (m, nvec)
+        Neighbor index table per node, with unused slots padded by ``-1``.
+    u_ap : ndarray of float64, shape (m,) or (m, nt)
+        Numerical solution evaluated on cloud nodes.
+    u_ex : ndarray of float64, shape (m,) or (m, nt)
+        Exact analytical solution matching the shape of ``u_ap``.
+
+    Returns
+    -------
+    metrics : dict of str to float
+        Dictionary containing ``"rmse"``, ``"area_rmse"``, ``"final_rmse"``,
+        ``"max_abs_error"``, and ``"rel_l2_error"``.
     """
+    # 1. Normalize solution arrays, compute residuals, and evaluate local areas
     ap = np.squeeze(np.asarray(u_ap, dtype=np.float64))
     ex = np.squeeze(np.asarray(u_ex, dtype=np.float64))
     diff = ap - ex
     area = compute_local_areas(p, vec)
 
+    # 2. Compute stationary error metrics for 1D fields
     if ap.ndim == 1:
         rmse = float(np.sqrt(np.mean(diff**2)))
         area_rmse = float(np.sqrt(np.mean((diff**2) * area)))
@@ -95,6 +126,7 @@ def compute_error_metrics(
             "rel_l2_error": rel_l2,
         }
 
+    # 3. Compute time-averaged and final-step error metrics for transient fields
     per_step_rmse = np.sqrt(np.mean(diff**2, axis=0))
     per_step_area_rmse = np.sqrt(np.mean((diff**2) * area[:, None], axis=0))
     ex_norm = float(np.linalg.norm(ex))
@@ -111,9 +143,21 @@ def compute_error_metrics(
 
 def compute_convergence_order(h_values: Sequence[float], errors: Sequence[float]) -> float:
     """
-    compute_convergence_order
-    Estimate empirical spatial convergence order p via least-squares fit of
-    log(error) = p * log(h) + c over positive finite error entries.
+    Estimate empirical spatial convergence order ``p`` via log-log linear regression.
+
+    Fits ``log(error) = p * log(h) + c`` over all positive finite ``(h, error)`` pairs.
+
+    Parameters
+    ----------
+    h_values : sequence of float
+        Characteristic nodal spacings ``h`` across refinement scales.
+    errors : sequence of float
+        Corresponding scalar error values measured at each scale.
+
+    Returns
+    -------
+    order : float
+        Estimated convergence slope ``p``, or ``nan`` when fewer than two valid pairs exist.
     """
     h_arr = np.asarray(h_values, dtype=np.float64)
     e_arr = np.asarray(errors, dtype=np.float64)

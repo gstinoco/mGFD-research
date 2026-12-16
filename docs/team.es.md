@@ -53,7 +53,7 @@ Aplicaciones de Ingeniería · UMSNH / SIIIA MATH
 </div>
 
 <div class="mgfd-member-card" markdown="block">
-![Dr. Gabriela Pedraza-Jiménez](team/gpj.webp)
+![Dra. Gabriela Pedraza-Jiménez](team/gpj.webp)
 
 ### Dra. Gabriela Pedraza-Jiménez
 

@@ -1,16 +1,17 @@
 """
-versioning - Snapshot Archiving and Provenance Metadata for mGFD Research
+codes.versioning - Snapshot Archiving and Provenance Metadata for mGFD Research
 
 Overview:
     Archives CSV metric snapshots from ``results/metrics/`` into versioned directories
     under ``results/history/<tag>/`` together with a structured ``metadata.json`` file
     capturing the exact ``mGFD`` version, git commit hash, timestamp, hardware profile,
-    and core numerical library versions so cross-version comparisons remain reproducible.
+    and core numerical library versions for reproducible cross-version comparisons.
 
 Public API:
     collect_run_metadata    Inspect active mGFD version, git commit, hardware, and libraries.
     archive_metrics         Copy current metric CSVs and write metadata.json under history/.
-    list_archived_versions  List archived version tags sorted chronologically/lexicographically.
+    list_archived_versions  List archived version tags sorted lexicographically.
+    main                    CLI entry point for archiving active metric snapshots.
 
 Credits:
     All the codes presented below were developed by:
@@ -57,7 +58,14 @@ logger = logging.getLogger(__name__)
 
 
 def _detect_cpu_model() -> str:
-    """Return a concise host CPU model name."""
+    """
+    Return a concise host CPU model name.
+
+    Returns
+    -------
+    cpu_model : str
+        CPU model string parsed from ``/proc/cpuinfo`` or platform fallback.
+    """
     if os.path.exists("/proc/cpuinfo"):
         try:
             with open("/proc/cpuinfo", "r", encoding="utf-8") as fh:
@@ -70,7 +78,14 @@ def _detect_cpu_model() -> str:
 
 
 def _detect_gpu_model() -> Optional[str]:
-    """Return the active NVIDIA GPU model name if ``nvidia-smi`` is available."""
+    """
+    Return the active NVIDIA GPU model name if ``nvidia-smi`` is available.
+
+    Returns
+    -------
+    gpu_model : str or None
+        First reported GPU model and memory string, or ``None`` if unavailable.
+    """
     try:
         out = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],
@@ -84,7 +99,19 @@ def _detect_gpu_model() -> Optional[str]:
 
 
 def _detect_git_commit(repo_path: str) -> Optional[str]:
-    """Return the short HEAD commit SHA for a git repository directory, or ``None``."""
+    """
+    Return the short HEAD commit SHA for a git repository directory.
+
+    Parameters
+    ----------
+    repo_path : str
+        Filesystem path to a git working tree.
+
+    Returns
+    -------
+    commit : str or None
+        Abbreviated HEAD commit hash, or ``None`` if git lookup fails.
+    """
     try:
         return (
             subprocess.check_output(
@@ -100,7 +127,19 @@ def _detect_git_commit(repo_path: str) -> Optional[str]:
 
 
 def _package_version(name: str) -> Optional[str]:
-    """Return installed version string for ``name``, or ``None`` if unavailable."""
+    """
+    Return the installed version string for a Python package.
+
+    Parameters
+    ----------
+    name : str
+        Distribution or module name to query.
+
+    Returns
+    -------
+    version : str or None
+        Installed version string, or ``None`` when the package is absent.
+    """
     try:
         import importlib.metadata as importlib_metadata
 
@@ -119,7 +158,8 @@ def collect_run_metadata(
     recorded_at: Optional[str] = None,
     notes: str = "",
 ) -> Dict[str, Any]:
-    """Collect provenance metadata for the current benchmark execution environment.
+    """
+    Collect provenance metadata for the current benchmark execution environment.
 
     Parameters
     ----------
@@ -134,9 +174,10 @@ def collect_run_metadata(
 
     Returns
     -------
-    dict
+    metadata : dict
         JSON-serializable provenance dictionary.
     """
+    # 1. Version, commit, and timestamp resolution
     import mGFD
 
     ver = mgfd_version or str(getattr(mGFD, "__version__", "unknown"))
@@ -147,6 +188,7 @@ def collect_run_metadata(
 
     ts = recorded_at or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
+    # 2. Installed numerical package inspection
     packages: Dict[str, Optional[str]] = {
         "python": sys.version.split()[0],
         "mGFD": ver,
@@ -158,6 +200,7 @@ def collect_run_metadata(
         "cupy": _package_version("cupy") or _package_version("cupy-cuda12x"),
     }
 
+    # 3. Provenance payload assembly
     return {
         "mgfd_version": ver,
         "mgfd_commit": commit,
@@ -183,7 +226,8 @@ def archive_metrics(
     recorded_at: Optional[str] = None,
     notes: str = "",
 ) -> str:
-    """Copy all CSV files in ``results/metrics/`` into ``results/history/<tag>/``.
+    """
+    Copy all CSV files in ``results/metrics/`` into ``results/history/<tag>/``.
 
     Parameters
     ----------
@@ -204,14 +248,16 @@ def archive_metrics(
 
     Returns
     -------
-    str
+    dest_dir : str
         Absolute path to the created archive directory.
     """
+    # 1. Directory resolution and validation
     src_dir = metrics_dir or os.path.join(_RESEARCH_DIR, "results", "metrics")
     hist_dir = history_root or os.path.join(_RESEARCH_DIR, "results", "history")
     if not os.path.isdir(src_dir):
         raise FileNotFoundError(f"Metrics directory not found: {src_dir}")
 
+    # 2. Metadata collection and snapshot destination creation
     meta = collect_run_metadata(
         mgfd_version=mgfd_version,
         mgfd_commit=mgfd_commit,
@@ -222,6 +268,7 @@ def archive_metrics(
     dest_dir = os.path.join(hist_dir, resolved_tag)
     os.makedirs(dest_dir, exist_ok=True)
 
+    # 3. Metric CSV archiving and metadata serialization
     copied: List[str] = []
     for fname in sorted(os.listdir(src_dir)):
         if fname.endswith(".csv"):
@@ -241,7 +288,19 @@ def archive_metrics(
 
 
 def list_archived_versions(history_root: Optional[str] = None) -> List[str]:
-    """Return sorted version tag names present in ``results/history/``."""
+    """
+    Return sorted version tag names present in ``results/history/``.
+
+    Parameters
+    ----------
+    history_root : str, optional
+        Parent history directory (defaults to ``<research>/results/history``).
+
+    Returns
+    -------
+    tags : list of str
+        Sorted directory names containing ``benchmark_results.csv``.
+    """
     hist_dir = history_root or os.path.join(_RESEARCH_DIR, "results", "history")
     if not os.path.isdir(hist_dir):
         return []
@@ -254,7 +313,9 @@ def list_archived_versions(history_root: Optional[str] = None) -> List[str]:
 
 
 def main() -> None:
-    """CLI entry point for archiving the active ``results/metrics/`` snapshot."""
+    """
+    Parse CLI arguments and archive the active ``results/metrics/`` snapshot.
+    """
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(
         description="Archive current results/metrics/ CSVs into results/history/<tag>/."

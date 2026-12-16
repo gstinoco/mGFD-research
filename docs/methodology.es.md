@@ -1,6 +1,6 @@
 # Formulación matemática
 
-Esta página reúne la formulación matemática completa implementada en `mGFD v0.13.2` y evaluada en las `5,770` corridas de `mGFD-research`. Cada apartado abre con un resumen breve en lenguaje llano antes de entrar en las matrices, cotas de estabilidad y algoritmos discretos.
+Esta página reúne la formulación matemática completa de `mGFD v0.13.3` evaluada en las `5,770` corridas de `mGFD-research`. Cada apartado abre en lenguaje llano antes de pasar a las matrices, cotas de estabilidad y algoritmos discretos.
 
 !!! tip "Cómo recorrer la referencia técnica"
     Aquí encontrarás la discretización numérica y los algoritmos de resolución. Continúa en [Problemas de prueba (9 EDP)](methodology/problems.md) para consultar las ecuaciones exactas, soluciones analíticas y reglas de frontera de cada problema, y en [Protocolo experimental y métricas](methodology/protocol.md) para revisar la calibración de nubes, el diseño de corridas, las fórmulas de error y el archivado histórico. Si buscas guías prácticas de código en Python, visita la [Documentación oficial de mGFD](https://gstinoco.github.io/mGFD/es/).
@@ -67,7 +67,7 @@ $$\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j.$$
 <figcaption markdown="span">Fig 2. Estrella local de vecinos elegida alrededor de un nodo central.</figcaption>
 </figure>
 
-El sistema admite solución consistente siempre que $M$ tenga rango completo 5. En geometría, esto exige que los vecinos no sean colineales ni caigan todos sobre una sola sección cónica (circunferencia, elipse, parábola, hipérbola o par de rectas) que pase por $p_i$. Tomar $n_i > 5$ (por defecto $n_i = 16$ en `spatial_order=2`) hace subdeterminado a $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ y da redundancia angular sobre nubes irregulares. En estrellas interiores no simétricas de segundo orden, `mGFD v0.13.2` también cancela los términos cúbicos dominantes cuando el rango lo permite, lo que mejora la precisión $O(h^2)$ sin ensanchar el soporte.
+El sistema admite solución consistente siempre que $M$ tenga rango completo 5. En geometría, esto exige que los vecinos no sean colineales ni caigan todos sobre una sola sección cónica (circunferencia, elipse, parábola, hipérbola o par de rectas) que pase por $p_i$. Tomar $n_i > 5$ (por defecto $n_i = 16$ en `spatial_order=2`) hace subdeterminado a $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ y da redundancia angular sobre nubes irregulares. En estrellas interiores no simétricas de segundo orden, `mGFD` también cancela los términos cúbicos dominantes cuando el rango lo permite, lo que mejora la precisión $O(h^2)$ sin ensanchar el soporte.
 
 ## 2. Escalado adimensional y pseudoinversa SVD de Moore-Penrose sin parámetros
 
@@ -115,7 +115,7 @@ con ceros en el resto de posiciones. Para problemas de frontera simplemente apoy
 
 ## 4. Estrellas equilibradas, normales exteriores, nodo fantasma en Neumann y upwind separado
 
-Las costas de lagos reales con penínsulas angostas e islas ponen a prueba tres mecanismos geométricos: agrupamiento unilateral de vecinos, inclinación de normales en bordes curvos y oscilaciones en advección fuerte. `mGFD v0.13.2` resuelve los tres directamente en el ensamblaje espacial.
+Las costas de lagos reales con penínsulas angostas e islas ponen a prueba tres mecanismos geométricos: agrupamiento unilateral de vecinos, inclinación de normales en bordes curvos y oscilaciones en advección fuerte. `mGFD` resuelve los tres directamente en el ensamblaje espacial.
 
 ### Estrellas equilibradas por cuadrantes
 
@@ -129,7 +129,7 @@ Las búsquedas $k$-NN simples cerca de bahías cóncavas suelen concentrar los v
 
 En un nodo de Dirichlet $p_i \in \Gamma_D$, la matriz global $K$ impone $u(p_i) = g_D(p_i)$ con una fila identidad ($K_{ii} = 1$, $K_{ij} = 0$ para $j \ne i$).
 
-En un nodo de Neumann $p_i \in \Gamma_N$ de cualquier operador con término difusivo u ondulatorio de segundo orden, `apply_ghost_neumann` proyecta un punto virtual exterior $p_i^* = p_i + h_i \hat{n}_i$ sobre la normal exterior. Con el mismo esquema SVD de Taylor sin parámetros sobre la estrella aumentada $\{p_i^*\} \cup \mathcal{S}_i$, construye los operadores discretos tanto de la EDP como de la derivada normal:
+En un nodo de Neumann $p_i \in \Gamma_N$ de cualquier operador con término difusivo u ondulatorio de segundo orden, `apply_ghost_neumann` proyecta un punto virtual exterior $p_i^* = p_i + h_i \hat{n}_i$ sobre la normal exterior. El mismo esquema SVD sobre $\{p_i^*\} \cup \mathcal{S}_i$ arma la EDP y el flujo normal:
 
 $$L_0 u(p_i) = g_0 u_i + \sum_{j \in \mathcal{S}_i} g_j u_j + g_* u_*, \qquad \frac{\partial u}{\partial \hat{n}}(p_i) \approx a_0 u_i + \sum_{j \in \mathcal{S}_i} a_j u_j + a_* u_* = g_N(p_i).$$
 
@@ -160,7 +160,7 @@ Difusión, reacción y fronteras se ensamblan sobre estrellas equilibradas; la a
 
 ## 5. Integración temporal, filtro resolvente $F_3$ y sistema global por bloques
 
-La precisión en problemas transitorios exige igualar el orden temporal con el espacial sin reconstruir la matriz lineal en cada paso. En `v0.13.2`, las ecuaciones parabólicas acoplan `BDF4` con cuarto orden espacial y las ondas hiperbólicas combinan Newmark trapezoidal con un filtro resolvente de velocidad que amortigua el ruido asimétrico de grafos $k$-NN.
+La precisión en problemas transitorios exige igualar el orden temporal con el espacial sin reconstruir la matriz lineal en cada paso. Las ecuaciones parabólicas acoplan `BDF4` con cuarto orden espacial y las ondas hiperbólicas combinan Newmark trapezoidal con un filtro resolvente de velocidad que amortigua el ruido asimétrico de grafos $k$-NN.
 
 ### Ecuaciones parabólicas (primer orden en tiempo)
 
@@ -190,7 +190,7 @@ y resincroniza la aceleración mediante $\mathbf{a}^{n+1} = K \mathbf{u}^{n+1} -
 
 $$F_3(\lambda) = 1 + \frac{(\tau_f \lambda)^3}{(1 - \tau_f \lambda)^3}.$$
 
-Para ondas físicas bien resueltas ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), cada paso introduce una perturbación de orden $O((k h_{\text{avg}})^6)$; tras $O(1/h)$ pasos el error global del filtro queda en $O(h^5)$, por debajo de los errores espaciales $O(h^2)$ y $O(h^4)$. En modos de escala de malla ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ amortigua la energía asimétrica a ritmo $O(c/h)$. La matriz del filtro $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ conserva el patrón disperso exacto de $K$ (sin relleno $K^2$) y mantiene número de condición $O(1)$ independiente de $N$. En `spsolve` de CPU se factoriza una sola vez con SuperLU; en CPU iterativo y CUDA converge en pocas iteraciones de BiCGSTAB con Jacobi sin armar una segunda jerarquía AMG.
+Para ondas físicas bien resueltas ($\tau_f |\lambda| = (k h_{\text{avg}})^2 \ll 1$), cada paso introduce una perturbación de orden $O((k h_{\text{avg}})^6)$; tras $O(1/h)$ pasos el error global del filtro queda en $O(h^5)$, por debajo de los errores espaciales $O(h^2)$ y $O(h^4)$. En modos de escala de malla ($\tau_f |\lambda| = O(1)$), $|F_3(\lambda)| < 1$ amortigua la energía asimétrica a ritmo $O(c/h)$. La matriz del filtro $A_f = I_{\text{pde}}(I - \tau_f K) + I_D + I_{\text{fb}} K$ conserva el patrón disperso exacto de $K$ (sin relleno $K^2$) y mantiene número de condición $O(1)$ independiente de $N$. En `spsolve` de CPU se factoriza una sola vez con SuperLU; en CPU iterativo usa espacios de trabajo Krylov preasignados, y en CUDA ejecuta un kernel capturado en CUDA Graph de 4 iteraciones de BiCGSTAB con Jacobi sin armar una segunda jerarquía AMG.
 
 Cuando se solicita simetría interior estricta ($K_{\Omega\Omega} = K_{\Omega\Omega}^T \le 0$) en segundo orden (`spatial_order=2, symmetric=True`), `mGFD` aplica simetrización conservativa del laplaciano a los términos positivos fuera de la diagonal $G_{\Omega\Omega} = \max(0, K_{\Omega\Omega,\text{off}})$ sin alterar el acoplamiento con la frontera $K_{\Omega\Gamma}$:
 
@@ -225,11 +225,11 @@ K_{N\Omega}^{(\hat{n})} & K_{ND}^{(\hat{n})} & K_{NN}^{(\hat{n})}
 \end{pmatrix}.
 $$
 
-En esquemas parabólicos $\theta$ se tiene $c_{\text{lhs}} = 1$ y $\beta_\alpha = \theta \Delta t$ (o $\beta_p \Delta t$ en `BDFp`). En ondas Newmark/HHT-$\alpha$ se cumple $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$ y $\beta_\alpha = \beta (1 + \alpha) \Delta t^2$. En las filas de Neumann eliminadas por nodo fantasma, el tercer bloque contiene el operador eliminado $(c_{\text{lhs}} I - \beta_\alpha K_{N\cdot}^{\text{ghost}})$ y suma $+c_i g_N$ al lado derecho. Como la matriz izquierda permanece fija durante toda la integración, la factorización LU dispersa o la jerarquía `NativeAMG` se construye una vez en $t = 0$ y se reutiliza en cada paso.
+En esquemas parabólicos $\theta$, $c_{\text{lhs}} = 1$ y $\beta_\alpha = \theta \Delta t$ (o $\beta_p \Delta t$ en `BDFp`). Para ondas Newmark/HHT-$\alpha$ se tiene $c_{\text{lhs}} = 1 + \gamma \eta \Delta t$ y $\beta_\alpha = \beta (1 + \alpha) \Delta t^2$. En las filas de Neumann eliminadas por nodo fantasma, el tercer bloque contiene $(c_{\text{lhs}} I - \beta_\alpha K_{N\cdot}^{\text{ghost}})$ y suma $+c_i g_N$ al lado derecho. Como la matriz izquierda no cambia con el tiempo, la factorización LU o la jerarquía `NativeAMG` se arma una sola vez en $t = 0$.
 
 ## 6. Adaptatividad sin malla, `NativeAMG` e interfaces multicapa
 
-El refinamiento uniforme desperdicia grados de libertad en picos locales y encarece los resolvedores directos LU en nubes 2D grandes. `mGFD` combina refinamiento local sobre la nube con un precondicionador multimalla algebraico propio que corre en CPU y en VRAM de CUDA.
+El refinamiento uniforme desperdicia grados de libertad en picos locales y encarece los resolvedores directos LU en nubes 2D grandes. `mGFD` combina adaptatividad local con un precondicionador AMG propio en CPU y CUDA.
 
 ### Adaptatividad sin malla orientada a error
 
@@ -237,7 +237,7 @@ El refinamiento uniforme desperdicia grados de libertad en picos locales y encar
 
 1. Estimación local (`compute_error_indicator`): evalúa un indicador nodal $\eta_i$ mediante magnitud del gradiente (`gradient`), curvatura laplaciana (`curvature`), defecto jerárquico entre operadores de cuarto y segundo orden (`residual`) o una combinación escalada (`combined`).
 2. Marcado de Dörfler: ordena los nodos de mayor a menor $\eta_i$ y marca el subconjunto mínimo $\mathcal{M}$ que concentra una fracción $\theta \in (0, 1)$ de la energía cuadrática total ($\sum_{i \in \mathcal{M}} \eta_i^2 \ge \theta \sum_{i=1}^m \eta_i^2$), seguido de cierre de gradación local 2:1 para suavizar saltos de densidad.
-3. Inserción sin fugas (`refine_cloud`): inserta nuevos nodos interiores en los centroides de los mayores sectores angulares vacíos de Voronoi alrededor de cada nodo marcado. Cada candidato pasa filtros de espaciamiento de frontera y pruebas de semiplano con normales exteriores para impedir fugas fuera de costas cóncavas o dentro de islas.
+3. Inserción sin fugas (`refine_cloud`): inserta nuevos nodos interiores en los centroides de los mayores sectores angulares vacíos de Voronoi alrededor de cada nodo marcado. Los filtros de espaciamiento y las normales exteriores impiden fugas fuera de la costa o dentro de islas.
 
 ### Resolvedores de Krylov precondicionados y `NativeAMG`
 
@@ -245,7 +245,7 @@ Antes de iterar (`cg`, `bicgstab`, `gmres`), `LinearSystemSolver` elimina algebr
 
 $$\alpha_{\text{asym}} = \frac{\|D^{-1} A - (D^{-1} A)^T\|_F}{\|D^{-1} A\|_F}.$$
 
-Cuando $\alpha_{\text{asym}} \le 0.50$ (operadores elípticos, parabólicos, hiperbólicos y de Neumann mixtos), `NativeAMG` selecciona agregación suavizada (SA-AMG) con suavizado de prolongación tipo Jacobi amortiguado. Cuando $\alpha_{\text{asym}} > 0.50$ (advección upwind muy asimétrica y perturbación singular), cambia a agregación sin suavizado (UA-AMG, $P = T$, $R = T^T$) para evitar acoplamientos inestables en niveles gruesos. En CPU, el suavizado simétrico de Gauss-Seidel (adelante y atrás) conserva la simetría para PCG; en CUDA, un ciclo V residente en VRAM con Jacobi amortiguado fusionado y solución directa del nivel grueso en GPU evita transferencias CPU-GPU en cada paso y arranca cada iteración transitoria desde $\mathbf{u}^n$.
+Cuando $\alpha_{\text{asym}} \le 0.50$ (operadores elípticos, parabólicos, hiperbólicos y de Neumann mixtos), `NativeAMG` selecciona agregación suavizada (SA-AMG) con suavizado de prolongación tipo Jacobi amortiguado. Cuando $\alpha_{\text{asym}} > 0.50$ (advección upwind muy asimétrica y perturbación singular), cambia a agregación sin suavizado (UA-AMG, $P = T$, $R = T^T$) para evitar acoplamientos inestables en niveles gruesos. En CPU, el suavizado simétrico de Gauss-Seidel (que pasa de forma automática a Gauss-Seidel simétrico paralelo por bloques determinista cuando `nnz >= 450,000` y la localidad por bloque es al menos `0.80`) junto con LU denso en Numba para el nivel grueso conserva la simetría para PCG sin contención OpenMP/OpenBLAS; en CUDA, un ciclo V residente en VRAM capturado en CUDA Graph con kernels nativos CUDA C elimina copias CPU-GPU y latencia de lanzamiento en cada paso mientras arranca cada iteración transitoria desde $\mathbf{u}^n$.
 
 ### Coeficientes discontinuos (interfaces multicapa)
 

@@ -13,7 +13,7 @@ Con $u(x, y) = \sin(\pi x)\sin(\pi y)$, `study_biharmonic.csv` mide el ensamblaj
 | BVP acoplado (RMSE) | `O(h^2)` | `7.258e-05` | `3.295e-05` | `1.377e-05` | `5.503e-06` | `1.329e-06` |
 | BVP acoplado (RMSE) | `O(h^4)` | `3.630e-07` | `7.117e-08` | `1.269e-08` | `1.401e-09` | `8.158e-11` |
 
-La evaluación directa de cuartas derivadas baja de `3.89%` (Escala 1) a `0.319%` (Escala 5) sin introducir variables auxiliares. En el BVP acoplado, `O(h^4)` alcanza un RMSE mediano de `8.16e-11` en Escala 5 en `1.77 s` con `NativeAMG`, **16,291x** menor que `O(h^2)` sobre las mismas nubes.
+La evaluación directa de cuartas derivadas baja de `3.89%` (Escala 1) a `0.319%` (Escala 5) sin introducir variables auxiliares, con ensamblaje en `0.284 s` en Escala 5 (**3.12x** más rápido que en `v0.13.2`). En el BVP acoplado, `O(h^4)` alcanza un RMSE mediano de `8.16e-11` en Escala 5 en `1.22 s` con `NativeAMG`, **16,291x** menor que `O(h^2)` sobre las mismas nubes.
 
 <figure class="mgfd-figure" markdown="block">
 ![Convergencia del operador biarmónico y BVP acoplado](../figures/fig3_biharmonic_convergence.png)
@@ -44,13 +44,13 @@ Tiempos medianos en Escala 5 con `O(h^4)` sobre los cinco lagos representativos 
 
 | Familia de EDP | CPU `spsolve` | CPU `Krylov+ILU` | CPU `NativeAMG` | CUDA `NativeAMG` | Más rápido frente a `spsolve` |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `Poisson` (Dirichlet) | `1.571 s` | `1.843 s` (438 it) | `0.864 s` (19 it) | `0.789 s` (28 it) | `1.99x` CUDA / `1.82x` CPU AMG |
-| `Poisson_Neumann` (Mixta) | `2.251 s` | `3.335 s` (851 it) | `1.618 s` (24 it) | `1.462 s` (29 it) | `1.54x` CUDA / `1.39x` CPU AMG |
-| `Perturbation` ($D=10^{-5}$) | `6.339 s` | `6.136 s` (2 it) | `9.727 s` (432 it) | `8.097 s` (1,341 it) | `1.03x` CPU BiCGSTAB+ILU |
-| `Heat` (36 pasos) | `2.643 s` (`73.4 ms/p`) | `3.433 s` (`95.4 ms/p`) | `3.568 s` (`99.1 ms/p`) | `2.043 s` (`56.7 ms/p`) | `1.29x` CUDA AMG |
-| `Wave` (125 pasos) | `7.794 s` (`62.4 ms/p`) | `4.969 s` (`39.8 ms/p`) | `4.942 s` (`39.5 ms/p`) | `3.337 s` (`26.7 ms/p`) | `2.34x` CUDA / `1.58x` CPU AMG |
+| `Poisson` (Dirichlet) | `1.481 s` | `1.473 s` (436 it) | `0.530 s` (20 it) | `0.446 s` (29 it) | `3.32x` CUDA / `2.79x` CPU AMG |
+| `Poisson_Neumann` (Mixta) | `1.352 s` | `2.182 s` (868 it) | `0.609 s` (25 it) | `0.499 s` (29 it) | `2.71x` CUDA / `2.22x` CPU AMG |
+| `Perturbation` ($D=10^{-5}$) | `3.171 s` | `3.040 s` (2 it) | `5.099 s` (550 it) | `3.259 s` (1,530 it) | `1.04x` CPU BiCGSTAB+ILU |
+| `Heat` (36 pasos) | `2.444 s` (`67.9 ms/p`) | `3.052 s` (`84.8 ms/p`) | `2.515 s` (`69.9 ms/p`) | `1.069 s` (`29.7 ms/p`) | `2.28x` CUDA AMG |
+| `Wave` (125 pasos) | `5.625 s` (`45.0 ms/p`) | `4.261 s` (`34.1 ms/p`) | `2.762 s` (`22.1 ms/p`) | `1.167 s` (`9.3 ms/p`) | `4.82x` CUDA / `2.04x` CPU AMG |
 
-En las corridas completas de Escala 5 sobre los 20 lagos (Fig. 8), `CUDA NativeAMG` supera a `CPU spsolve` en **8 de las 9 familias de EDP** a cuarto orden (hasta `5.95x` en `Wave` y `4.25x` en `Wave_Neumann`) y en **las 9 familias** a segundo orden (`5.15x` en `Wave` y `4.03x` en `Wave_Neumann`). En `Perturbation` ($D = 10^{-5}$) con advección muy asimétrica, `CPU BiCGSTAB + ILU` resuelve Escala 5 en 2 iteraciones (`6.14 s`).
+En las corridas completas de Escala 5 sobre los 20 lagos (Fig. 8), `CUDA NativeAMG` supera a `CPU spsolve` en **las 9 familias de EDP** tanto a cuarto orden (hasta `12.21x` en `Wave` y `9.90x` en `Wave_Neumann`) como a segundo orden (`8.84x` en `Wave` y `7.12x` en `Wave_Neumann`). En `Perturbation` ($D = 10^{-5}$) con advección muy asimétrica, `CPU BiCGSTAB + ILU` resuelve Escala 5 en 2 iteraciones (`3.04 s`).
 
 <figure class="mgfd-figure" markdown="block">
 ![Escalamiento de solvers lineales y NativeAMG en Escalas 1 a 5](../figures/fig5_amg_scaling_cpu_vs_gpu.png)

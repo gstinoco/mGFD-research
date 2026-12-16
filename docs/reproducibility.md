@@ -5,7 +5,7 @@ Every metric CSV, convergence order, and publication figure in `mGFD-research` i
 ## Step-by-step execution
 
 ```bash
-# 0. Clone and install mGFD v0.13.2 plus benchmark dependencies
+# 0. Clone and install mGFD v0.13.3 plus benchmark dependencies
 git clone https://github.com/gstinoco/mGFD-research.git
 cd mGFD-research
 pip install -r requirements.txt
@@ -27,7 +27,7 @@ NUMBA_NUM_THREADS=2 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 
 # 4. Regenerate all analytical figures and compare archived release snapshots
 python3 codes/plot_results.py
-python3 codes/compare_versions.py v0.13.1 v0.13.2 --scale 5 --plot
+python3 codes/compare_versions.py v0.13.2 v0.13.3 --scale 5 --plot
 ```
 
 ## Script and directory map
@@ -41,12 +41,13 @@ python3 codes/compare_versions.py v0.13.1 v0.13.2 --scale 5 --plot
 | `codes/run_benchmark.py` | Parallel CPU + CUDA 4,590-run runner with checkpointing and `--archive` support |
 | `codes/run_studies.py` | Executes the Biharmonic, Dörfler adaptivity, and `NativeAMG` scaling studies |
 | `codes/versioning.py` | Archives CSV tables plus `metadata.json` into `results/history/<tag>/` |
-| `codes/compare_versions.py` | Produces Markdown comparison tables and log-scale gain charts between any two tags |
+| `codes/compare_versions.py` | Produces Markdown comparison tables and accuracy or speedup charts between any two tags |
 | `codes/plot_results.py` | Renders Figs. 1 through 6 into `results/figures/` |
+| `codes/package_zenodo.py` | Packages the 100 clouds and Scale 2 preview gallery into deterministic Zenodo `.tar.gz` archives with SHA-256 checksums |
 
-## Reference workstation (`v0.13.2`)
+## Reference workstation (`v0.13.3`)
 
-All published `v0.13.2` timings and snapshots in `results/history/v0.13.2/metadata.json` were recorded on an AMD Ryzen 7 5700 (16 logical threads, 30 GB RAM) paired with an NVIDIA GeForce RTX 4060 (8 GB VRAM), running Python `3.13.7`, `mGFD 0.13.2`, NumPy `2.3.3`, SciPy `1.16.1`, Numba `0.66.0`, and CuPy `14.2.0`.
+All published `v0.13.3` timings and snapshots in `results/history/v0.13.3/metadata.json` were recorded on an AMD Ryzen 7 5700 (16 logical threads, 30 GB RAM) paired with an NVIDIA GeForce RTX 4060 (8 GB VRAM), running Python `3.13.7`, `mGFD 0.13.3`, NumPy `2.3.3`, SciPy `1.16.1`, Numba `0.66.0`, and CuPy `14.2.0` (total 5,770-run campaign wall time: `2h 50m`).
 
 !!! tip "Comparing your own development branch"
-    Install your modified `mGFD` checkout in editable mode (`pip install -e ../mGFD`), run `codes/run_benchmark.py --archive --archive-tag dev-test`, and compare directly against any official release via `python3 codes/compare_versions.py v0.13.2 dev-test --scale 5 --plot`.
+    Install your modified `mGFD` checkout in editable mode (`pip install -e ../mGFD`), run `codes/run_benchmark.py --archive --archive-tag dev-test`, and compare directly against any official release via `python3 codes/compare_versions.py v0.13.3 dev-test --scale 5 --plot`.

@@ -1,5 +1,5 @@
 """
-generate_datasets - Reproducible Point Cloud Dataset Builder for mGFD Research
+codes.generate_datasets - Reproducible Point Cloud Dataset Builder for mGFD Research
 
 Overview:
     Generates calibrated multi-scale natural (Poisson-disk + Lloyd relaxation) point clouds
@@ -9,8 +9,9 @@ Overview:
 
 Public API:
     compute_lake_area           Compute net polygon area (exterior minus holes) for a lake.
-    generate_single_cloud       Worker generating one (lake, scale) cloud and returning metadata.
+    generate_single_cloud       Generate one (lake, scale) cloud and return its metadata.
     generate_all_datasets       Regenerate all configured datasets and write manifest.json.
+    main                        Parse CLI arguments and run reproducible dataset generation.
 
 Credits:
     All the codes presented below were developed by:
@@ -54,9 +55,9 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
 import matplotlib
+import numpy as np
 
 matplotlib.use("Agg")
-import numpy as np
 
 _CODES_DIR = os.path.dirname(os.path.abspath(__file__))
 _RESEARCH_DIR = os.path.dirname(_CODES_DIR)
@@ -65,25 +66,53 @@ _SRC_DIR = os.path.join(_REPO_ROOT, "src")
 if _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
-from mGFD.cloud_generator import generate_cloud_natural
-from mGFD.cloud_generator.geometry import create_closed_contour, make_valid_polygon
-from mGFD.cloud_generator.io import load_regions
-from mGFD.io import load_points
-from mGFD.spatial.neighbors import compute_node_spacing
+from mGFD.cloud_generator import generate_cloud_natural  # noqa: E402
+from mGFD.cloud_generator.geometry import create_closed_contour, make_valid_polygon  # noqa: E402
+from mGFD.cloud_generator.io import load_regions  # noqa: E402
+from mGFD.io import load_points  # noqa: E402
+from mGFD.spatial.neighbors import compute_node_spacing  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
 
 def _slugify(name: str) -> str:
-    """Convert lake directory name into an ASCII, space-free filename prefix."""
+    """
+    Convert a lake directory name into an ASCII, space-free filename prefix.
+
+    Parameters
+    ----------
+    name : str
+        Geographic lake directory name.
+
+    Returns
+    -------
+    slug : str
+        ASCII-normalized filename prefix with spaces replaced by underscores.
+    """
     ascii_str = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
     return ascii_str.replace(" ", "_")
 
 
 def compute_lake_area(contour_csv: str) -> Tuple[float, int, float]:
     """
-    compute_lake_area
-    Compute net domain area (exterior minus holes), hole count, and bounding-box aspect ratio.
+    Compute net domain area, interior hole count, and bounding-box aspect ratio.
+
+    Subtracts all interior island polygons (regions ``1..``) from the exterior shoreline
+    polygon (region ``0``).
+
+    Parameters
+    ----------
+    contour_csv : str
+        Path to the lake boundary contour CSV file.
+
+    Returns
+    -------
+    area : float
+        Net polygon area (exterior minus holes).
+    n_holes : int
+        Number of interior island holes subtracted from the outer contour.
+    aspect : float
+        Bounding-box aspect ratio ``max(sx, sy) / max(min(sx, sy), 1e-12)``.
     """
     regions = load_regions(contour_csv)
     outer_pts = np.asarray(regions[0], dtype=np.float64)
@@ -100,10 +129,19 @@ def compute_lake_area(contour_csv: str) -> Tuple[float, int, float]:
 
 def generate_single_cloud(task: Tuple[str, str, str, str, float, bool]) -> Dict[str, Any]:
     """
-    generate_single_cloud
-    Top-level worker function generating a single natural point cloud (.csv + .png)
-    and computing its empirical spacing and node census.
+    Generate a single natural point cloud (``.csv`` and ``.png``) and compute its census.
+
+    Parameters
+    ----------
+    task : tuple of (str, str, str, str, float, bool)
+        Worker payload ``(lake, scale, contour_csv, out_dir, cloud_size, keep_svg)``.
+
+    Returns
+    -------
+    record : dict of str to any
+        Per-cloud metadata dictionary with spacing, node counts, timing, and output paths.
     """
+    # 1. Unpack task parameters and run natural point cloud generation
     lake, scale, contour_csv, out_dir, cloud_size, keep_svg = task
     os.makedirs(out_dir, exist_ok=True)
 
@@ -123,10 +161,12 @@ def generate_single_cloud(task: Tuple[str, str, str, str, float, bool]) -> Dict[
     if not res.get("success", False):
         raise RuntimeError(f"Failed generating {lake}/scale {scale}: {res.get('error')}")
 
+    # 2. Remove heavy SVG artifact when not requested
     svg_path = res.get("visualization_svg_file", "")
     if not keep_svg and svg_path and os.path.exists(svg_path):
         os.remove(svg_path)
 
+    # 3. Load generated cloud, compute spacing census, and assemble metadata
     p = load_points(out_csv)
     n_total = int(p.shape[0])
     n_inner = int(np.sum(p[:, 2] == 0))
@@ -159,9 +199,27 @@ def generate_all_datasets(
     verbose: bool = True,
 ) -> Dict[str, Any]:
     """
-    generate_all_datasets
-    Regenerate point clouds for all configured geographic regions and write data/manifest.json.
+    Regenerate point clouds for all configured lakes and write ``data/manifest.json``.
+
+    Parameters
+    ----------
+    config_path : str, optional
+        Path to the JSON configuration file. Uses ``codes/config.json`` when ``None``.
+    lakes_filter : list of str, optional
+        Subset of lake directory names to process. Processes all lakes when ``None``.
+    workers : int, default=4
+        Maximum number of spawn worker processes for parallel generation.
+    clean : bool, default=True
+        Remove existing numeric scale subdirectories before generating new clouds.
+    verbose : bool, default=True
+        Emit progress messages through the module logger.
+
+    Returns
+    -------
+    manifest : dict of str to any
+        Complete dataset manifest written to ``data/manifest.json``.
     """
+    # 1. Load generation configuration and optional previous manifest
     cfg_file = config_path or os.path.join(_CODES_DIR, "config.json")
     with open(cfg_file, "r", encoding="utf-8") as f:
         cfg = json.load(f)
@@ -181,6 +239,7 @@ def generate_all_datasets(
         with open(manifest_path, "r", encoding="utf-8") as f:
             prev_manifest = json.load(f)
 
+    # 2. Discover lake contours and plan per-scale cloud generation tasks
     all_lakes = sorted(
         d for d in os.listdir(data_root) if os.path.isdir(os.path.join(data_root, d))
     )
@@ -239,10 +298,12 @@ def generate_all_datasets(
                 continue
             tasks.append((lake, s_key, contour_csv, out_dir, h_target, keep_svg))
 
+    # 3. Execute cloud generation tasks sequentially or in parallel
     t_start = time.perf_counter()
     if verbose:
         logger.info(
-            f"Generating {len(tasks)} point clouds across {len(lake_meta)} lakes (workers={workers})..."
+            f"Generating {len(tasks)} point clouds across {len(lake_meta)} lakes "
+            f"(workers={workers})..."
         )
 
     records: List[Dict[str, Any]] = []
@@ -253,8 +314,9 @@ def generate_all_datasets(
                 records.append(rec)
                 if verbose:
                     logger.info(
-                        f"  [{len(records):2d}/{len(tasks)}] {rec['lake']:<20} scale {rec['scale']}: "
-                        f"N={rec['total_nodes']:>6} (h={rec['empirical_h']:.5f}) in {rec['generation_secs']:.1f}s"
+                        f"  [{len(records):2d}/{len(tasks)}] {rec['lake']:<20} "
+                        f"scale {rec['scale']}: N={rec['total_nodes']:>6} "
+                        f"(h={rec['empirical_h']:.5f}) in {rec['generation_secs']:.1f}s"
                     )
     else:
         for task in tasks:
@@ -262,10 +324,12 @@ def generate_all_datasets(
             records.append(rec)
             if verbose:
                 logger.info(
-                    f"  [{len(records):2d}/{len(tasks)}] {rec['lake']:<20} scale {rec['scale']}: "
-                    f"N={rec['total_nodes']:>6} (h={rec['empirical_h']:.5f}) in {rec['generation_secs']:.1f}s"
+                    f"  [{len(records):2d}/{len(tasks)}] {rec['lake']:<20} "
+                    f"scale {rec['scale']}: N={rec['total_nodes']:>6} "
+                    f"(h={rec['empirical_h']:.5f}) in {rec['generation_secs']:.1f}s"
                 )
 
+    # 4. Assemble and persist the dataset manifest
     all_records = sorted(reused_records + records, key=lambda r: (r["lake"], int(r["scale"])))
     for rec in all_records:
         lake_meta[rec["lake"]]["scales"][rec["scale"]] = {
@@ -296,13 +360,16 @@ def generate_all_datasets(
     total_secs = time.perf_counter() - t_start
     if verbose:
         logger.info(
-            f"Finished generating {len(records)} new clouds ({len(all_records)} total) in {total_secs:.1f}s -> {manifest_path}"
+            f"Finished generating {len(records)} new clouds "
+            f"({len(all_records)} total) in {total_secs:.1f}s -> {manifest_path}"
         )
     return manifest
 
 
 def main() -> None:
-    """Parse CLI arguments and run reproducible dataset generation."""
+    """
+    Parse CLI arguments and run reproducible dataset generation.
+    """
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(description="Regenerate mGFD research point cloud datasets.")
     parser.add_argument(

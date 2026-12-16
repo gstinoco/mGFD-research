@@ -1,5 +1,5 @@
 """
-plot_results - Publication-Quality Figures and Summary Tables for mGFD Research
+codes.plot_results - Publication-Quality Figures and Summary Tables for mGFD Research
 
 Overview:
     Consumes the structured CSV datasets in results/metrics/ and renders clean,
@@ -12,7 +12,14 @@ Overview:
       6. Scale 5 runtime & speedup comparison across all 9 PDEs
 
 Public API:
-    generate_all_figures    Render all available figures from results/metrics/.
+    plot_convergence_grid       Plot 3x3 log-log RMSE vs h convergence across all 9 PDEs.
+    plot_accuracy_gain_heatmap  Plot log10 accuracy improvement factor of O(h^4) over O(h^2).
+    plot_biharmonic             Plot 4th-order Biharmonic operator and coupled BVP convergence.
+    plot_adaptivity             Plot error vs node count for adaptive vs uniform refinement.
+    plot_amg_scaling            Plot linear solver and NativeAMG runtime scaling across scales.
+    plot_scale4_runtime_speedup Plot finest-scale median runtime speedup across all 9 PDEs.
+    generate_all_figures        Render all available figures from results/metrics/.
+    main                        CLI entry point for figure rendering.
 
 Credits:
     All the codes presented below were developed by:
@@ -47,18 +54,18 @@ import sys
 from typing import Dict, List
 
 import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 
 _CODES_DIR = os.path.dirname(os.path.abspath(__file__))
 _RESEARCH_DIR = os.path.dirname(_CODES_DIR)
 if _CODES_DIR not in sys.path:
     sys.path.insert(0, _CODES_DIR)
 
-from metrics import compute_convergence_order
+from metrics import compute_convergence_order  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +92,9 @@ _SHORT_PDE: Dict[str, str] = {
 
 
 def _configure_style() -> None:
-    """Configure consistent Matplotlib font, grid, and spine styling."""
+    """
+    Configure consistent Matplotlib font, grid, and spine styling.
+    """
     plt.rcParams.update(
         {
             "font.size": 10,
@@ -102,7 +111,21 @@ def _configure_style() -> None:
 
 
 def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
-    """Plot 3x3 log-log RMSE vs h convergence across all 9 PDEs (median across 20 lakes)."""
+    """
+    Plot 3x3 log-log RMSE vs h convergence across all 9 PDEs.
+
+    Aggregates median RMSE and interquartile ranges across the 20 lakes at
+    each refinement scale for both second-order and fourth-order stencils.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Master benchmark results table containing ``status``, ``device``,
+        ``problem``, ``config_id``, ``scale``, ``empirical_h``, and ``rmse``.
+    fig_dir : str
+        Destination directory where ``fig1_convergence_o2_vs_o4.png`` is saved.
+    """
+    # 1. Filter valid CPU runs and define plot series
     ok = df[(df["status"] == "ok") & (df["device"] == "cpu")].copy()
     pdes = list(_SHORT_PDE.keys())
     cfgs = [
@@ -110,6 +133,7 @@ def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
         ("o4_spsolve", "O(h^4)", _PALETTE["o4"], "^", "-"),
     ]
 
+    # 2. Aggregate per-scale medians and render 3x3 convergence panels
     fig, axes = plt.subplots(3, 3, figsize=(13.5, 10.5), dpi=260)
     for ax, prob in zip(axes.ravel(), pdes):
         sub_p = ok[ok["problem"] == prob]
@@ -146,6 +170,7 @@ def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
         ax.invert_xaxis()
         ax.legend(frameon=False, loc="best")
 
+    # 3. Title layout and figure export
     fig.suptitle(
         "Spatial Error Convergence Across 20 Real Lakes (Median + IQR)",
         fontsize=14,
@@ -158,7 +183,18 @@ def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
 
 
 def plot_accuracy_gain_heatmap(df: pd.DataFrame, fig_dir: str) -> None:
-    """Plot log10 accuracy improvement factor of O(h^4) over O(h^2) at finest scale."""
+    """
+    Plot log10 accuracy improvement factor of O(h^4) over O(h^2) at finest scale.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Master benchmark results table containing ``status``, ``device``,
+        ``scale``, ``config_id``, ``lake``, ``problem``, and ``rmse``.
+    fig_dir : str
+        Destination directory where ``fig2_accuracy_gain_heatmap.png`` is saved.
+    """
+    # 1. Extract finest-scale RMSE pivots and compute log10 ratios
     cpu_ok = df[(df["status"] == "ok") & (df["device"] == "cpu")]
     finest_scale = int(cpu_ok["scale"].max())
     ok = cpu_ok[cpu_ok["scale"] == finest_scale].copy()
@@ -171,6 +207,7 @@ def plot_accuracy_gain_heatmap(df: pd.DataFrame, fig_dir: str) -> None:
     ratio = (b2[pdes] / b4[pdes]).replace([np.inf, -np.inf], np.nan)
     log_r = np.log10(np.clip(ratio.to_numpy(dtype=float), 1e-2, 1e6))
 
+    # 2. Render heatmap grid and cell annotations
     fig, ax = plt.subplots(figsize=(12.5, 8.2), dpi=260)
     im = ax.imshow(
         log_r,
@@ -201,6 +238,7 @@ def plot_accuracy_gain_heatmap(df: pd.DataFrame, fig_dir: str) -> None:
                     j, i, txt, ha="center", va="center", fontsize=7.5, color=col, fontweight="bold"
                 )
 
+    # 3. Colorbar, title, and figure export
     cbar = fig.colorbar(im, ax=ax, pad=0.02)
     cbar.set_label("log10(RMSE_O2 / RMSE_O4)")
     ax.set_title(
@@ -214,7 +252,21 @@ def plot_accuracy_gain_heatmap(df: pd.DataFrame, fig_dir: str) -> None:
 
 
 def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
-    """Plot direct 14/15-term Biharmonic operator accuracy and coupled BVP O(h^2) vs O(h^4) convergence."""
+    """
+    Plot direct Biharmonic operator accuracy and coupled BVP convergence.
+
+    Compares direct 14-term and 15-term fourth-order Biharmonic operator
+    evaluations alongside coupled simply-supported BVP solutions at O(h^2)
+    and O(h^4).
+
+    Parameters
+    ----------
+    metrics_dir : str
+        Directory containing ``study_biharmonic.csv``.
+    fig_dir : str
+        Destination directory where ``fig3_biharmonic_convergence.png`` is saved.
+    """
+    # 1. Load Biharmonic study dataset
     csv_path = os.path.join(metrics_dir, "study_biharmonic.csv")
     if not os.path.exists(csv_path):
         return
@@ -222,7 +274,7 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
     df = pd.read_csv(csv_path)
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5), dpi=260)
 
-    # Panel A: Direct 14-term & 15-term operator accuracy
+    # 2. Panel A: direct 14-term and 15-term operator accuracy
     ax0 = axes[0]
     for mode, label, color, marker in (
         ("direct_operator_14", "Direct nabla^4 u (14-term)", _PALETTE["o4"], "^"),
@@ -250,7 +302,7 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
     ax0.set_ylabel("Relative L2 Error (median, 5 lakes)")
     ax0.legend(frameon=False)
 
-    # Panel B: Coupled simply-supported Biharmonic BVP
+    # 3. Panel B: coupled simply-supported Biharmonic BVP convergence
     ax1 = axes[1]
     for order, label, color, marker in (
         (2, "Coupled BVP O(h^2)", _PALETTE["o2"], "s"),
@@ -281,6 +333,7 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
     ax1.set_ylabel("Solution RMSE (median, 5 lakes)")
     ax1.legend(frameon=False)
 
+    # 4. Title layout and figure export
     fig.suptitle(
         "Fourth-Order Biharmonic Study Across 5 Representative Lakes",
         fontsize=13,
@@ -292,7 +345,17 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
 
 
 def plot_adaptivity(metrics_dir: str, fig_dir: str) -> None:
-    """Plot error vs total node count N comparing solve_adaptive against uniform refinement."""
+    """
+    Plot error vs node count comparing ``solve_adaptive`` against uniform refinement.
+
+    Parameters
+    ----------
+    metrics_dir : str
+        Directory containing ``study_adaptivity.csv``.
+    fig_dir : str
+        Destination directory where ``fig4_h_adaptivity_efficiency.png`` is saved.
+    """
+    # 1. Load h-adaptivity metrics and define curve styles
     csv_path = os.path.join(metrics_dir, "study_adaptivity.csv")
     if not os.path.exists(csv_path):
         return
@@ -308,6 +371,7 @@ def plot_adaptivity(metrics_dir: str, fig_dir: str) -> None:
         ("adaptive_dorfler", 4, "Adaptive O(h^4)", _PALETTE["cpu_ilu"], "D", "-"),
     ]
 
+    # 2. Plot RMSE vs node count for each representative lake
     for ax, lake in zip(axes, lakes):
         sl = df[df["lake"] == lake]
         for strat, order, label, color, marker, ls in specs:
@@ -331,6 +395,7 @@ def plot_adaptivity(metrics_dir: str, fig_dir: str) -> None:
             ax.set_ylabel("RMSE (alpha=80 localized peak)")
             ax.legend(frameon=False, fontsize=7.5)
 
+    # 3. Title layout and figure export
     fig.suptitle(
         "Meshless h-Adaptivity vs Uniform Refinement (Error vs Node Count N)",
         fontsize=13,
@@ -342,7 +407,17 @@ def plot_adaptivity(metrics_dir: str, fig_dir: str) -> None:
 
 
 def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
-    """Plot runtime scaling (Scales 1..5) comparing spsolve, Krylov+ILU, CPU AMG, and CUDA AMG."""
+    """
+    Plot runtime scaling across Scales 1..5 for direct, Krylov+ILU, and AMG solvers.
+
+    Parameters
+    ----------
+    metrics_dir : str
+        Directory containing ``study_amg_scaling.csv``.
+    fig_dir : str
+        Destination directory where ``fig5_amg_scaling_cpu_vs_gpu.png`` is saved.
+    """
+    # 1. Load scaling metrics and compute per-step runtime
     csv_path = os.path.join(metrics_dir, "study_amg_scaling.csv")
     if not os.path.exists(csv_path):
         return
@@ -352,6 +427,7 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
     ok["t_step_s"] = ok["compute_time_s"] / ok["t_steps"].clip(lower=1)
     pdes = ["Poisson", "Poisson_Neumann", "Perturbation", "Heat", "Wave"]
 
+    # 2. Plot 2x5 scaling curves across spatial orders and PDEs
     fig, axes = plt.subplots(2, len(pdes), figsize=(16.5, 6.8), dpi=260)
     specs = [
         ("spsolve", "none", "cpu", "CPU spsolve", _PALETTE["cpu_spsolve"], "o", "--"),
@@ -400,8 +476,10 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
             if r_idx == 0 and c_idx == 0:
                 ax.legend(frameon=False, fontsize=7.5, loc="upper left")
 
+    # 3. Title layout and figure export
     fig.suptitle(
-        "Linear Solver & NativeAMG Scaling Across Scales 1 to 5 (Median over 5 Representative Lakes)",
+        "Linear Solver & NativeAMG Scaling Across Scales 1 to 5 "
+        "(Median over 5 Representative Lakes)",
         fontsize=13,
         fontweight="bold",
     )
@@ -411,7 +489,18 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
 
 
 def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
-    """Plot finest-scale median runtime speedup of CPU AMG and CUDA AMG vs CPU spsolve across all 9 PDEs."""
+    """
+    Plot finest-scale median runtime speedup of CPU and CUDA AMG vs CPU spsolve.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Master benchmark results table containing ``status``, ``scale``,
+        ``problem``, ``config_id``, ``device``, and ``compute_time_s``.
+    fig_dir : str
+        Destination directory where ``fig6_cpu_vs_cuda_speedup.png`` is saved.
+    """
+    # 1. Select finest-scale runs and initialize subplots
     all_ok = df[df["status"] == "ok"]
     finest_scale = int(all_ok["scale"].max())
     ok = all_ok[all_ok["scale"] == finest_scale].copy()
@@ -421,6 +510,7 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
     x_pos = np.arange(len(pdes))
     width = 0.36
 
+    # 2. Compute median speedups and draw grouped bar charts
     for ax, (order, base_cfg, amg_cfg) in zip(
         axes,
         [
@@ -486,8 +576,10 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
         )
         ax.legend(frameon=False, loc="best")
 
+    # 3. Title layout and figure export
     fig.suptitle(
-        f"NativeAMG Speedup vs Direct SuperLU (spsolve) at Scale {finest_scale} Across All 9 PDE Families",
+        f"NativeAMG Speedup vs Direct SuperLU (spsolve) at Scale {finest_scale} "
+        "Across All 9 PDE Families",
         fontsize=13,
         fontweight="bold",
     )
@@ -497,7 +589,14 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
 
 
 def generate_all_figures(verbose: bool = True) -> None:
-    """Render all publication figures from CSV files present in results/metrics/."""
+    """
+    Render all publication figures from CSV files present in ``results/metrics/``.
+
+    Parameters
+    ----------
+    verbose : bool, default=True
+        Log progress and output figure counts when ``True``.
+    """
     _configure_style()
     metrics_dir = os.path.join(_RESEARCH_DIR, "results", "metrics")
     fig_dir = os.path.join(_RESEARCH_DIR, "results", "figures")
@@ -522,7 +621,9 @@ def generate_all_figures(verbose: bool = True) -> None:
 
 
 def main() -> None:
-    """Launch figure rendering from the command line."""
+    """
+    Launch figure rendering from the command line.
+    """
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     generate_all_figures(verbose=True)
 

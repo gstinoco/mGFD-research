@@ -81,7 +81,7 @@ $$u_{\text{ex}}(x, y, t) = e^{-2 \pi^2 \nu t} \sin(\pi x) \sin(\pi y), \qquad u(
 
 - Boundary condition: time-dependent Dirichlet $u = u_{\text{ex}}(x, y, t)$ on $\partial \Omega$.
 
-Because the solution decays smoothly by more than an order of magnitude over $t \in [0, 1]$, any temporal truncation floor above $O(\Delta t^4)$ immediately caps fourth-order spatial convergence. This benchmark verifies the automatic `BDF4` pairing in `v0.13.2`.
+Because the solution decays smoothly by more than an order of magnitude over $t \in [0, 1]$, any temporal truncation floor above $O(\Delta t^4)$ immediately caps fourth-order spatial convergence. This benchmark verifies the automatic `BDF4` pairing introduced in `v0.13.2`.
 
 ### 5. `Heat_Neumann`
 
