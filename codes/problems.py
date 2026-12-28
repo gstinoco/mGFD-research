@@ -392,7 +392,7 @@ def build_problem(name: str, cloud: Cloud) -> ProblemInstance:
             return phi_pert(pts[:, 0], pts[:, 1])
 
         dom = cloud.set_boundary(Dirichlet(phi_pert))
-        pde = PDE(operator=[vx, vy, -D, 0.0, -D, 0.0], source=src_pert, order=0)
+        pde = PDE(operator=[vx, vy, -2.0 * D, 0.0, -2.0 * D, 0.0], source=src_pert, order=0)
         return ProblemInstance(name, 0, dom, pde, True, None, exact_pert)
 
     # 4. Heat (Dirichlet)
