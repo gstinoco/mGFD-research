@@ -1017,6 +1017,15 @@ def run_exp2_frozen_interior_factorial() -> Dict[str, Any]:
             "ghost_on_lin": float((df["lin_alg_frozen"] / df["lin_ghost_frozen"]).median()),
             "ghost_on_quad": float((df["quad_alg_frozen"] / df["quad_ghost_frozen"]).median()),
         },
+        "frozen_paired_gains_min": {
+            "ghost_on_lin": float((df["lin_alg_frozen"] / df["lin_ghost_frozen"]).min()),
+            "ghost_on_quad": float((df["quad_alg_frozen"] / df["quad_ghost_frozen"]).min()),
+        },
+        "frozen_win_counts": {
+            "ghost_beats_alg_lin": int((df["lin_ghost_frozen"] < df["lin_alg_frozen"]).sum()),
+            "ghost_beats_alg_quad": int((df["quad_ghost_frozen"] < df["quad_alg_frozen"]).sum()),
+            "quad_beats_lin_ghost": int((df["quad_ghost_frozen"] < df["lin_ghost_frozen"]).sum()),
+        },
         "prod_medians": prod_meds,
         "prod_ratio_of_medians": {
             "ghost_on_lin": prod_meds["lin_alg_prod"] / prod_meds["lin_ghost_prod"],
@@ -1214,7 +1223,33 @@ def run_exp3_pooled_vs_separated_trees() -> Dict[str, Any]:
                 "pool_lin": _annulus_ang_stats(n_lin, n_ex, bmask),
                 "sep_lin_pi": _annulus_ang_stats(n_lin_pi, n_ex, bmask),
             }
+            if name in ("rin_0.45", "rin_0.80"):
+                L_ann = np.array([0.0, 0.0, 2.0, 0.0, 2.0, 0.0], dtype=np.float64)
+                bc_ann = np.where(p[:, 2] == 1, 1, np.where(p[:, 2] == 2, 2, 0)).astype(np.int32)
+                u_ex_ann = np.exp(0.6 * p[:, 0] + 0.4 * p[:, 1])
+                f_ann = 0.52 * u_ex_ann
+                g_exact_ann = (0.6 * n_ex[:, 0] + 0.4 * n_ex[:, 1]) * u_ex_ann
+                K_base_ann, vec_ann = Gammas.assemble_operator_matrix(
+                    p, L_ann, _NVEC, symmetric=False, spatial_order=2
+                )
+                for pkey, n_use in (("poisson_fitted_rmse", n_sep), ("poisson_exact_rmse", n_ex)):
+                    Kg_a, cg_a, isg_a = Ghost.apply_ghost_neumann(
+                        K_base_ann, p, vec_ann, L_ann, bc_ann, n_use, spatial_order=2
+                    )
+                    is_fb_a = (bc_ann == 2) & (~isg_a)
+                    rhs_a = np.zeros(len(p), dtype=np.float64)
+                    rhs_a[bc_ann == 0] = f_ann[bc_ann == 0]
+                    rhs_a[bc_ann == 1] = u_ex_ann[bc_ann == 1]
+                    rhs_a[isg_a] = f_ann[isg_a] - cg_a[isg_a] * g_exact_ann[isg_a]
+                    rhs_a[is_fb_a] = g_exact_ann[is_fb_a]
+                    u_sol_a = spsolve(Kg_a.tocsc(), rhs_a)
+                    lv[pkey] = float(np.sqrt(np.mean((u_sol_a - u_ex_ann) ** 2)))
             lv_rows.append(lv)
+            p_str = (
+                f" | p_fit={lv['poisson_fitted_rmse']:.3e} p_ex={lv['poisson_exact_rmse']:.3e}"
+                if "poisson_fitted_rmse" in lv
+                else ""
+            )
             print(
                 f"  Annulus {name:15s} h={h_t:.3f} (m={meta['n_total']:5d}) | "
                 f"cross={cross_q:4d} | sep_quad={lv['sep_quad']['rms_deg']:.4e} "
@@ -1222,14 +1257,23 @@ def run_exp3_pooled_vs_separated_trees() -> Dict[str, Any]:
                 f"pool_lin={lv['pool_lin']['rms_deg']:.4e} "
                 f"pool_quad={lv['pool_quad']['rms_deg']:.4e} "
                 f"(pool_rev={lv['pool_quad']['reversed']}, sep_rev={lv['sep_quad']['reversed']})"
+                f"{p_str}"
             )
         ann_out[name] = lv_rows
         h_arr = np.log([r["h_avg"] for r in lv_rows])
-        ann_slopes[name] = {
+        sl_entry = {
             "sep_quad": float(np.polyfit(h_arr, np.log([r["sep_quad"]["rms_deg"] for r in lv_rows]), 1)[0]),
             "sep_lin_pi": float(np.polyfit(h_arr, np.log([r["sep_lin_pi"]["rms_deg"] for r in lv_rows]), 1)[0]),
             "pool_lin": float(np.polyfit(h_arr, np.log([r["pool_lin"]["rms_deg"] for r in lv_rows]), 1)[0]),
         }
+        if name in ("rin_0.45", "rin_0.80"):
+            sl_entry["poisson_fitted"] = float(
+                np.polyfit(h_arr, np.log([r["poisson_fitted_rmse"] for r in lv_rows]), 1)[0]
+            )
+            sl_entry["poisson_exact"] = float(
+                np.polyfit(h_arr, np.log([r["poisson_exact_rmse"] for r in lv_rows]), 1)[0]
+            )
+        ann_slopes[name] = sl_entry
 
     return {
         "angle_metric": "atan2(|det(n_h, n)|, n_h . n) in degrees",
@@ -1243,6 +1287,53 @@ def run_exp3_pooled_vs_separated_trees() -> Dict[str, Any]:
     }
 
 
+def _rel_moment_defect(
+    dx: np.ndarray, dy: np.ndarray, target: np.ndarray, coeffs: np.ndarray, deg: int
+) -> Tuple[float, float]:
+    """
+    Compute scaled infinity-norm moment defect and smallest-to-largest singular-value ratio.
+
+    Parameters
+    ----------
+    dx, dy : ndarray of float
+        Neighbor offsets relative to the central node.
+    target : ndarray of float
+        Unscaled operator target vector ``[D, E, 2A, B, 2C, ...]``.
+    coeffs : ndarray of float
+        Computed stencil coefficients aligned with ``dx`` and ``dy``.
+    deg : {1, 2, 3}
+        Taylor polynomial degree.
+
+    Returns
+    -------
+    rel_defect : float
+        Relative infinity-norm residual ``||M c - beta||_inf / ||beta||_inf``.
+    sigma_ratio : float
+        Smallest-to-largest singular-value ratio ``sigma_min / sigma_max``.
+    """
+    R = float(np.max(np.hypot(dx, dy)))
+    xh, yh = dx / R, dy / R
+    if deg == 3:
+        M = np.vstack([xh, yh, xh**2, xh * yh, yh**2, xh**3, xh**2 * yh, xh * yh**2, yh**3])
+        beta = np.array(
+            [target[0] / R, target[1] / R, target[2] / R**2, target[3] / R**2, target[4] / R**2, 0.0, 0.0, 0.0, 0.0],
+            dtype=np.float64,
+        )
+    elif deg == 2:
+        M = np.vstack([xh, yh, xh**2, xh * yh, yh**2])
+        beta = np.array(
+            [target[0] / R, target[1] / R, target[2] / R**2, target[3] / R**2, target[4] / R**2],
+            dtype=np.float64,
+        )
+    else:
+        M = np.vstack([xh, yh])
+        beta = np.array([target[0] / R, target[1] / R], dtype=np.float64)
+    sv = np.linalg.svd(M, compute_uv=False)
+    sratio = float(sv[-1] / sv[0]) if sv[0] > 0.0 else 0.0
+    rel = float(np.max(np.abs(M @ coeffs - beta)) / np.max(np.abs(beta)))
+    return rel, sratio
+
+
 def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
     """
     Replay full ghost candidate search on all 20 S5 lakes and check deg-2 fallback residual.
@@ -1252,7 +1343,7 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
     result : dict
         Full-census ghost counts by degree/star/offset, pivot statistics, and fallback residuals.
     """
-    print("[4/8] Full-census S5 ghost rows & deg-2 interior fallback moment residuals...")
+    print("[4/8] Full-census S5 ghost rows, boundary moment audit & deg-2 interior residuals...")
     L = np.array([0.0, 0.0, 2.0, 0.0, 2.0, 0.0], dtype=np.float64)
     tot_neu = 0
     tot_ghost = 0
@@ -1262,6 +1353,13 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
     by_off = {"1.0": 0, "0.65": 0}
     d_astars: List[float] = []
     d_mus: List[float] = []
+    bnd_audit: Dict[str, Any] = {
+        "ghost_deg3": {"n": 0, "max_rel_L": 0.0, "max_rel_B": 0.0, "min_sigma_ratio": 1e300},
+        "ghost_deg2": {"n": 0, "max_rel_L": 0.0, "max_rel_B": 0.0, "min_sigma_ratio": 1e300},
+        "fb_deg2": {"n": 0, "max_rel_B": 0.0, "min_sigma_ratio": 1e300},
+        "fb_deg1": {"n": 0, "max_rel_B": 0.0, "min_sigma_ratio": 1e300},
+        "fb_ray": {"n": 0},
+    }
 
     max_deg2_rel_res = 0.0
     min_deg2_s5_s1 = 1e300
@@ -1277,8 +1375,9 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
         tot_neu += len(neu_idx)
         stars = _build_inward_candidate_stars(p, neu_idx, normals)
 
-        # Verify against production apply_ghost_neumann counts
-        _, _, is_g_prod = Ghost.apply_ghost_neumann(K_base, p, vec, L, bc_types, normals, spatial_order=2)
+        # Verify against production apply_ghost_neumann counts and installed fallback rows
+        K_g_prod, _, is_g_prod = Ghost.apply_ghost_neumann(K_base, p, vec, L, bc_types, normals, spatial_order=2)
+        K_g_csr = K_g_prod.tocsr()
 
         n_g_replay = 0
         for st in stars:
@@ -1343,6 +1442,13 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
                             by_off[off_lbl] += 1
                             d_astars.append(abs(d_val * a_g))
                             d_mus.append(d_val * abs(ratio))
+                            rel_L, sr_g = _rel_moment_defect(dx_s, dy_s, L, g_c, deg)
+                            rel_B, _ = _rel_moment_defect(dx_s, dy_s, L_n, a_c, deg)
+                            gk = f"ghost_deg{deg}"
+                            bnd_audit[gk]["n"] += 1
+                            bnd_audit[gk]["max_rel_L"] = max(bnd_audit[gk]["max_rel_L"], rel_L)
+                            bnd_audit[gk]["max_rel_B"] = max(bnd_audit[gk]["max_rel_B"], rel_B)
+                            bnd_audit[gk]["min_sigma_ratio"] = min(bnd_audit[gk]["min_sigma_ratio"], sr_g)
                             break
                         if accepted:
                             break
@@ -1350,6 +1456,28 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
                         break
                 if accepted:
                     break
+            if not accepted:
+                s0, s1 = K_g_csr.indptr[i], K_g_csr.indptr[i + 1]
+                cols_f = K_g_csr.indices[s0:s1]
+                vals_f = K_g_csr.data[s0:s1]
+                mask_nb = cols_f != i
+                nb_c = cols_f[mask_nb]
+                nb_v = vals_f[mask_nb]
+                if len(nb_c) == 1:
+                    bnd_audit["fb_ray"]["n"] += 1
+                else:
+                    dx_f = p[nb_c, 0] - px
+                    dy_f = p[nb_c, 1] - py
+                    rel2, sr2 = _rel_moment_defect(dx_f, dy_f, L_n, nb_v, 2) if len(nb_c) >= 5 else (1.0, 0.0)
+                    if rel2 < 1e-10:
+                        bnd_audit["fb_deg2"]["n"] += 1
+                        bnd_audit["fb_deg2"]["max_rel_B"] = max(bnd_audit["fb_deg2"]["max_rel_B"], rel2)
+                        bnd_audit["fb_deg2"]["min_sigma_ratio"] = min(bnd_audit["fb_deg2"]["min_sigma_ratio"], sr2)
+                    else:
+                        rel1, sr1 = _rel_moment_defect(dx_f, dy_f, L_n, nb_v, 1)
+                        bnd_audit["fb_deg1"]["n"] += 1
+                        bnd_audit["fb_deg1"]["max_rel_B"] = max(bnd_audit["fb_deg1"]["max_rel_B"], rel1)
+                        bnd_audit["fb_deg1"]["min_sigma_ratio"] = min(bnd_audit["fb_deg1"]["min_sigma_ratio"], sr1)
         assert n_g_replay == int(np.sum(is_g_prod)), (
             f"Replay mismatch on {lake}: {n_g_replay} vs {int(np.sum(is_g_prod))}"
         )
@@ -1413,7 +1541,9 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
         "deg2_interior_min_sigma5_over_sigma1": float(min_deg2_s5_s1),
         "deg2_interior_max_cond2": float(1.0 / min_deg2_s5_s1),
         "deg2_interior_max_rel_moment_residual": max_deg2_rel_res,
+        "boundary_moment_audit": bnd_audit,
     }
+    print(f"  Boundary moment audit: {json.dumps(bnd_audit)}")
     print(
         f"  Exact ghost census: {tot_ghost}/{tot_neu} ({out['ghost_pct']:.4f}%), "
         f"deg3={by_deg['3']}, deg2={by_deg['2']}, stars={by_star}, offsets={by_off}"
