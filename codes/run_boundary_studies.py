@@ -66,7 +66,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix, diags, eye
-from scipy.sparse.linalg import LinearOperator, eigs, splu, spsolve
+from scipy.sparse.linalg import LinearOperator, eigs, norm as spnorm, splu, spsolve
 from scipy.spatial import cKDTree
 
 _CODES_DIR = Path(__file__).resolve().parent
@@ -1361,10 +1361,12 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
         "fb_ray": {"n": 0},
     }
 
-    max_deg2_rel_res = 0.0
-    min_deg2_s5_s1 = 1e300
-    n_deg2_checked = 0
-    n_deg2_s0_fail = 0
+    tot_int_nodes = 0
+    int_census: Dict[str, Any] = {
+        "frozen_base": {"n_cubic": 0, "n_quad": 0, "s0_failures": 0, "min_s5_s1": 1e300, "max_rel_res": 0.0, "quad_nodes": []},
+        "guarded_ghost": {"n_cubic": 0, "n_quad": 0, "s0_failures": 0, "min_s5_s1": 1e300, "max_rel_res": 0.0, "quad_nodes": []},
+        "algebraic_flux_control": {"n_cubic": 0, "n_quad": 0, "s0_failures": 0, "min_s5_s1": 1e300, "max_rel_res": 0.0},
+    }
 
     for lake in sorted(_MANIFEST["lakes"].keys()):
         p = _load_fresh_cloud(lake, 5).p
@@ -1484,38 +1486,62 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
         tot_ghost += n_g_replay
         tot_fb += len(neu_idx) - n_g_replay
 
-        # Check interior deg-2 fallback moment residuals on all 20 S5 lakes
+        # Audit all three interior stencil populations on the 20 S5 lakes
+        is_fb_prod = (bc_types == 2) & (~is_g_prod)
         inner = np.where(p[:, 2] == 0)[0]
+        tot_int_nodes += len(inner)
         for i in inner:
             nbs = vec[i][vec[i] >= 0]
             dx = p[nbs, 0] - p[i, 0]
             dy = p[nbs, 1] - p[i, 1]
-            ok3 = False
-            if len(nbs) >= 10:
-                cap = Stencils.ORDER2_DEG3_LEBESGUE_MAX
-                if np.any(bc_types[nbs] == 2):
-                    cap = Stencils.ORDER4_NEUMANN_LEBESGUE_MAX
-                yy3, ok_s = Stencils._solve_taylor_stencil_jit(dx, dy, L, 3)
-                if ok_s and Stencils._passes_lebesgue_jit(yy3, -1.0, cap):
-                    ok3 = True
-            if not ok3:
-                n_deg2_checked += 1
-                yy2, ok2 = Stencils._solve_taylor_stencil_jit(dx, dy, L, 2)
-                if not ok2:
-                    n_deg2_s0_fail += 1
-                    continue
+            yy3, ok_s = Stencils._solve_taylor_stencil_jit(dx, dy, L, 3) if len(nbs) >= 10 else (None, False)
+            cap_base = Stencils.ORDER2_DEG3_LEBESGUE_MAX
+            cap_ghost = Stencils.ORDER4_NEUMANN_LEBESGUE_MAX if np.any(is_fb_prod[nbs]) else cap_base
+            cap_alg = Stencils.ORDER4_NEUMANN_LEBESGUE_MAX if np.any(bc_types[nbs] == 2) else cap_base
+
+            flags = [
+                ("frozen_base", bool(ok_s and Stencils._passes_lebesgue_jit(yy3, -1.0, cap_base))),
+                ("guarded_ghost", bool(ok_s and Stencils._passes_lebesgue_jit(yy3, -1.0, cap_ghost))),
+                ("algebraic_flux_control", bool(ok_s and Stencils._passes_lebesgue_jit(yy3, -1.0, cap_alg))),
+            ]
+            if all(ok_c for _, ok_c in flags):
+                for key_c, _ in flags:
+                    int_census[key_c]["n_cubic"] += 1
+                continue
+
+            yy2, ok2 = Stencils._solve_taylor_stencil_jit(dx, dy, L, 2)
+            rel_res = 0.0
+            s5_s1 = 0.0
+            if ok2:
                 R = float(np.max(np.hypot(dx, dy)))
                 xh, yh = dx / R, dy / R
                 M5 = np.vstack([xh, yh, xh**2, xh * yh, yh**2])
                 sv5 = np.linalg.svd(M5, compute_uv=False)
-                if sv5[0] > 0.0:
-                    min_deg2_s5_s1 = min(min_deg2_s5_s1, float(sv5[-1] / sv5[0]))
+                s5_s1 = float(sv5[-1] / sv5[0]) if sv5[0] > 0.0 else 0.0
                 beta = np.array([0.0, 0.0, 2.0 / R**2, 0.0, 2.0 / R**2], dtype=np.float64)
                 rel_res = float(np.max(np.abs(M5 @ yy2 - beta)) / np.max(np.abs(beta)))
-                max_deg2_rel_res = max(max_deg2_rel_res, rel_res)
+            for key_c, ok_c in flags:
+                entry = int_census[key_c]
+                if ok_c:
+                    entry["n_cubic"] += 1
+                else:
+                    entry["n_quad"] += 1
+                    if not ok2:
+                        entry["s0_failures"] += 1
+                    else:
+                        entry["min_s5_s1"] = min(entry["min_s5_s1"], s5_s1)
+                        entry["max_rel_res"] = max(entry["max_rel_res"], rel_res)
+                    if "quad_nodes" in entry:
+                        entry["quad_nodes"].append(
+                            {"lake": lake, "index": int(i), "sigma5_over_sigma1": s5_s1, "rel_res": rel_res}
+                        )
 
     da = np.asarray(d_astars, dtype=np.float64)
     dm = np.asarray(d_mus, dtype=np.float64)
+    gg = int_census["guarded_ghost"]
+    for key_c, entry in int_census.items():
+        entry["total"] = tot_int_nodes
+        entry["max_cond2"] = float(1.0 / entry["min_s5_s1"]) if entry["min_s5_s1"] < 1e200 else 0.0
     out = {
         "total_neumann": tot_neu,
         "total_ghost": tot_ghost,
@@ -1536,13 +1562,15 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
             "p99": float(np.percentile(dm, 99)),
             "max": float(np.max(dm)),
         },
-        "deg2_interior_fallbacks_checked": n_deg2_checked,
-        "deg2_interior_s0_failures": n_deg2_s0_fail,
-        "deg2_interior_min_sigma5_over_sigma1": float(min_deg2_s5_s1),
-        "deg2_interior_max_cond2": float(1.0 / min_deg2_s5_s1),
-        "deg2_interior_max_rel_moment_residual": max_deg2_rel_res,
+        "deg2_interior_fallbacks_checked": gg["n_quad"],
+        "deg2_interior_s0_failures": gg["s0_failures"],
+        "deg2_interior_min_sigma5_over_sigma1": float(gg["min_s5_s1"]),
+        "deg2_interior_max_cond2": float(gg["max_cond2"]),
+        "deg2_interior_max_rel_moment_residual": float(gg["max_rel_res"]),
+        "interior_stencil_census": int_census,
         "boundary_moment_audit": bnd_audit,
     }
+    ac = int_census["algebraic_flux_control"]
     print(f"  Boundary moment audit: {json.dumps(bnd_audit)}")
     print(
         f"  Exact ghost census: {tot_ghost}/{tot_neu} ({out['ghost_pct']:.4f}%), "
@@ -1553,9 +1581,10 @@ def run_exp4_full_ghost_census_and_deg2_residual() -> Dict[str, Any]:
         f"d|mu|: med={out['d_abs_mu']['med']:.3f}, p99={out['d_abs_mu']['p99']:.3f}, max={out['d_abs_mu']['max']:.3f}"
     )
     print(
-        f"  deg-2 fallbacks checked={n_deg2_checked}, s0_fail={n_deg2_s0_fail}, "
-        f"min(s5/s1)={min_deg2_s5_s1:.4e} (max cond={1.0/min_deg2_s5_s1:.2f}), "
-        f"max rel moment residual={max_deg2_rel_res:.3e}"
+        f"  Interior census ({tot_int_nodes} rows): "
+        f"base_quad={int_census['frozen_base']['n_quad']}, "
+        f"ghost_quad={gg['n_quad']} (min s5/s1={gg['min_s5_s1']:.4f}, max cond={gg['max_cond2']:.2f}, res={gg['max_rel_res']:.3e}), "
+        f"alg_quad={ac['n_quad']} (min s5/s1={ac['min_s5_s1']:.4f}, max cond={ac['max_cond2']:.2f}, res={ac['max_rel_res']:.3e})"
     )
     return out
 
@@ -1683,18 +1712,30 @@ def run_exp6_pure_neumann_extended() -> Dict[str, Any]:
         diff_c = (u0 - float(np.mean(u0))) - (uc - float(np.mean(uc)))
         pin_diff_rms = float(np.sqrt(np.mean(diff_c**2)))
 
-        compat = None
+        # Sparse left nullspace vector ell = e_0 - A^{-T} k_0 (valid for all scales)
+        K_csr = K.tocsr()
+        k0 = K_csr.getrow(0).toarray().ravel()
+        A_pin0 = K_csr.tolil()
+        A_pin0[0, :] = 0.0
+        A_pin0[0, 0] = 1.0
+        luT = splu(A_pin0.tocsc().T.tocsc())
+        ell = np.zeros(len(p), dtype=np.float64)
+        ell[0] = 1.0
+        ell -= luT.solve(k0)
+        kt_fro_res = float(np.linalg.norm(K_csr.T.dot(ell)) / (spnorm(K_csr, "fro") * np.linalg.norm(ell)))
+        compat_ratio = float(abs(np.dot(ell, b)) / (np.linalg.norm(ell) * np.linalg.norm(b)))
+        compat: Dict[str, Any] = {
+            "method": "sparse_pin0_transpose",
+            "kt_rel_res_fro": kt_fro_res,
+            "compat_ratio": compat_ratio,
+        }
         if sc <= 2:
             _, sv, vt = np.linalg.svd(K.toarray().T)
-            ell = vt[-1]
-            kt_res = float(np.linalg.norm(K.T.dot(ell)) / (sv[0] * np.linalg.norm(ell)))
-            compat = {
-                "method": "dense_svd",
-                "sigma_min_over_max": float(sv[-1] / sv[0]),
-                "sigma_2nd_last_over_max": float(sv[-2] / sv[0]),
-                "kt_rel_res": kt_res,
-                "compat_ratio": float(abs(np.dot(ell, b)) / (np.linalg.norm(ell) * np.linalg.norm(b))),
-            }
+            ell_svd = vt[-1]
+            compat["svd_sigma_min_over_max"] = float(sv[-1] / sv[0])
+            compat["svd_sigma_2nd_last_over_max"] = float(sv[-2] / sv[0])
+            compat["svd_kt_rel_res"] = float(np.linalg.norm(K.T.dot(ell_svd)) / (sv[0] * np.linalg.norm(ell_svd)))
+            compat["svd_compat_ratio"] = float(abs(np.dot(ell_svd, b)) / (np.linalg.norm(ell_svd) * np.linalg.norm(b)))
 
         rows.append(
             {
@@ -1711,11 +1752,7 @@ def run_exp6_pure_neumann_extended() -> Dict[str, Any]:
                 "compat": compat,
             }
         )
-        c_str = (
-            f"compat={compat['compat_ratio']:.2e} (kt_res={compat['kt_rel_res']:.2e})"
-            if (compat and "compat_ratio" in compat)
-            else "compat=n/a"
-        )
+        c_str = f"compat={compat['compat_ratio']:.2e} (kt_fro={compat['kt_rel_res_fro']:.2e})"
         print(
             f"  S{sc}: pin0={rmse0:.2e} (|r0|={r0_raw:.2f}, norm={r0_norm:.2e}), "
             f"cent={rmsec:.2e} (|rc|={rc_raw:.2f}, norm={rc_norm:.2e}), "
