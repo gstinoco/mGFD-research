@@ -73,13 +73,15 @@ All **4,590** primary benchmark runs and **1,180** focused study runs completed 
   <sub>Scale 5 (median N = 36,501) speedup of CPU NativeAMG and CUDA NativeAMG relative to CPU spsolve across all 20 lakes and 9 PDE families</sub>
 </div>
 
-### Scale 5 Median Accuracy & Runtime Across 20 Lakes ($N_{\text{med}} = 36{,}501$)
+### Historical Scale 5 Summary Across 20 Lakes (Archived `v0.13.3` Snapshot, $N_{\text{med}} = 36{,}501$)
+
+> **Note:** The table below preserves the archived `v0.13.3` snapshot (prior to the `-2D` `Perturbation` operator reconciliation, CSR zero-elimination, and GPU Jacobi damping cap). For the current reconciled dataset in `results/metrics/benchmark_results.csv` ($N_{\text{med}} = 36{,}493$), `Perturbation` (`-2D` convention) converges `100/100` with `spsolve` (`O2` median RMSE `3.12e-06`, `O4` `1.26e-06`, slopes `1.80` / `0.89`), while `NativeAMG` misses tolerance in `13/155` `O4` attempts (`2` CPU, `11` CUDA); on matched converged Scale 5 lakes, CPU AMG reaches `18/20` (`8.85 s` LU vs `10.72 s` AMG, `0.83x`) and CUDA AMG reaches `13/20` (`8.59 s` LU vs `6.34 s` AMG, `1.35x` ratio of medians). See [dataset_checksums_and_settings.json](results/metrics/dataset_checksums_and_settings.json) and [RESULTS.md](RESULTS.md) for current metrics.
 
 | PDE Family | Type | O2 RMSE | O4 RMSE | O4 Gain vs O2 | CPU `spsolve` (O4) | CPU `AMG` (O4) | CUDA `AMG` (O4) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Poisson** | Stationary Elliptic (Dirichlet) | `1.312e-06` | **`6.435e-11`** | **17.7kx** | `2.485 s` | `1.372 s` (`1.81x`) | **`0.951 s`** (`2.61x`) |
 | **Poisson_Neumann** | Stationary Elliptic (Mixed BCs) | `9.338e-06` | **`5.795e-07`** | **8.3x** | `2.492 s` | `1.505 s` (`1.66x`) | **`1.017 s`** (`2.45x`) |
-| **Perturbation** | Singular Perturbation ($D=10^{-5}$) | `2.242e-06` | **`7.822e-07`** | **3.2x** | `11.74 s` | `14.66 s` | **`5.00 s`** (`2.35x`) |
+| **Perturbation** *(historical, pre-`-2D`)* | Singular Perturbation ($D=10^{-5}$) | `2.242e-06` | `7.822e-07` | `3.2x` | `11.74 s` | `14.66 s` | `5.00 s` (`2.35x`) |
 | **Heat** | Parabolic Transient (Dirichlet) | `2.048e-07` | **`9.157e-11`** | **2,227x** | `20.00 s` | `39.15 s` | **`6.72 s`** (`2.98x`) |
 | **Heat_Neumann** | Parabolic Transient (Mixed BCs) | `2.456e-06` | **`1.181e-07`** | **5.8x** | `11.90 s` | `28.87 s` | **`5.05 s`** (`2.36x`) |
 | **Advection_Diffusion** | Parabolic Advective Pulse | `8.516e-07` | **`1.746e-09`** | **432x** | `47.17 s` | `82.32 s` | **`11.38 s`** (`4.14x`) |
@@ -87,7 +89,7 @@ All **4,590** primary benchmark runs and **1,180** focused study runs completed 
 | **Wave** | Hyperbolic Wave (Dirichlet) | `1.190e-06` | **`8.578e-08`** | **16.7x** | `198.65 s` | `96.54 s` (`2.06x`) | **`16.27 s`** (`12.21x`) |
 | **Wave_Neumann** | Hyperbolic Wave (Mixed BCs) | `4.941e-06` | **`3.288e-07`** | **6.5x** | `90.39 s` | `50.59 s` (`1.79x`) | **`9.13 s`** (`9.90x`) |
 
-All **4,590** primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) complete across all 20 lakes, 9 PDE families, and 5 scales with zero divergences, and `CUDA NativeAMG` outperforms `CPU spsolve` on all 9 PDE families at both `O(h^2)` and `O(h^4)`; see [RESULTS.md](RESULTS.md) for the `v0.13.2` vs `v0.13.3` speedup analysis, the `v0.13.1` vs `v0.13.2` accuracy leap, and focused study metrics.
+All `4,080` non-`Perturbation` primary runs and all `255` reconciled `Perturbation O2` runs converge across all 20 lakes and 5 scales; among the `255` reconciled `Perturbation O4` records, `spsolve` converges `100/100` while `NativeAMG` misses tolerance in `13/155` attempts (`2` CPU, `11` CUDA, captured before the GPU damping cap). See [RESULTS.md](RESULTS.md) for the historical `v0.13.2` vs `v0.13.3` speedup archive, the `v0.13.1` vs `v0.13.2` accuracy comparison, and focused study metrics.
 
 ## Research Team
 

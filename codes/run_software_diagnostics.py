@@ -48,7 +48,13 @@ from mGFD.cloud_generator.geometry import create_closed_contour, make_valid_poly
 from mGFD.cloud_generator.io import load_regions  # noqa: E402
 from mGFD.io import load_cloud  # noqa: E402
 from mGFD.solvers import _krylov as krylov_mod, amg as amg_mod  # noqa: E402
-from mGFD.spatial import assembly as Assembly, compute_sparse_matrix, ghost as Ghost, normals as Normals  # noqa: E402
+from mGFD.spatial import (  # noqa: E402
+    assembly as Assembly,
+    compute_K_matvec,
+    compute_sparse_matrix,
+    ghost as Ghost,
+    normals as Normals,
+)
 from mGFD.utils.core_utils import get_valid_triangulation  # noqa: E402
 from metrics import compute_error_metrics  # noqa: E402
 from problems import build_problem  # noqa: E402
@@ -504,14 +510,76 @@ def _patzcuaro_regular_postfix_check() -> Dict[str, Any]:
         bih_caps: Dict[str, Any] = {}
         for cname, cap in (("none", None), ("cap_3e4", 3e4), ("cap_3e3", 3e3)):
             d_c: Dict[str, Any] = {}
+            d_mv: Dict[str, Any] = {}
             K_c = compute_sparse_matrix(p, vec4, L14, spatial_order=4, diagnostics=d_c, max_scaled_weight=cap)
+            mv_c = compute_K_matvec(p, vec4, L14, spatial_order=4, diagnostics=d_mv, max_scaled_weight=cap)
             b_num = (K_c @ u_sin)[inner]
+            b_mv = mv_c(u_sin)[inner]
             rel_sin = float(np.linalg.norm(b_num - b_ex) / np.linalg.norm(b_ex))
+            rel_mv = float(np.linalg.norm(b_mv - b_ex) / np.linalg.norm(b_ex))
+            max_csr_mv_diff = float(np.max(np.abs(b_num - b_mv)))
             bih_caps[cname] = {
                 "rel_l2_sin": rel_sin,
+                "rel_l2_matvec_sin": rel_mv,
+                "max_abs_csr_vs_matvec": max_csr_mv_diff,
                 "min_inner_nnz": int(np.min(np.diff(K_c.indptr)[inner])),
                 "diag": d_c,
+                "matvec_weight_expanded_nodes": int(d_mv.get("weight_expanded_nodes", 0)),
             }
+
+        # Interior Lebesgue / diagonal-sign exceedance census on regular Patzcuaro O4 Laplacian
+        L_lap = np.array([0.0, 0.0, 2.0, 0.0, 2.0, 0.0], dtype=np.float64)
+        K_lap = compute_sparse_matrix(p, vec4, L_lap, spatial_order=4).tocsr()
+        inner_idx = np.where(inner)[0]
+        lap_ratios = []
+        lap_nonneg_diag = 0
+        for ii in inner_idx:
+            s0, s1 = K_lap.indptr[ii], K_lap.indptr[ii + 1]
+            row_cols = K_lap.indices[s0:s1]
+            row_vals = K_lap.data[s0:s1]
+            dm = row_cols == ii
+            dv = float(np.sum(row_vals[dm]))
+            off = float(np.sum(np.abs(row_vals[~dm])))
+            if dv >= 0.0:
+                lap_nonneg_diag += 1
+            lap_ratios.append(off / max(abs(dv), 1e-30))
+        lap_ratios_arr = np.asarray(lap_ratios, dtype=np.float64)
+        lap_gt_6 = int(np.sum(lap_ratios_arr > 6.0))
+        lap_max_ratio = float(np.max(lap_ratios_arr))
+
+        # Mixed ghost-Neumann interior Lebesgue census (south half Neumann)
+        is_bnd = p[:, 2] != 0.0
+        y_med = float(np.median(p[is_bnd, 1]))
+        bc_types = np.zeros(len(p), dtype=np.int32)
+        bc_types[is_bnd] = 1
+        bc_types[is_bnd & (p[:, 1] < y_med)] = 2
+        nrm = Normals.estimate_cloud_normals(p, boundary_components=cloud.boundary_components)
+        K_mix_base, vec_mix = Assembly.assemble_operator_matrix(
+            p, L_lap, 25, symmetric=False, spatial_order=4
+        )
+        K_mix_g, _, is_g = Ghost.apply_ghost_neumann(
+            K_mix_base, p, vec_mix, L_lap, bc_types, nrm, spatial_order=4
+        )
+        is_neu = bc_types == 2
+        is_fb = is_neu & (~is_g)
+        touch_neu_nofb = 0
+        gt_1p5_le_2p5 = 0
+        gt_2p5 = 0
+        for ii in inner_idx:
+            nbs = vec_mix[ii]
+            nbs = nbs[nbs >= 0]
+            if np.any(is_neu[nbs]) and (not np.any(is_fb[nbs])):
+                touch_neu_nofb += 1
+                s0, s1 = K_mix_g.indptr[ii], K_mix_g.indptr[ii + 1]
+                rc = K_mix_g.indices[s0:s1]
+                rv = K_mix_g.data[s0:s1]
+                dv = float(np.sum(rv[rc == ii]))
+                off = float(np.sum(np.abs(rv[rc != ii])))
+                lr = off / max(abs(dv), 1e-30)
+                if lr > 2.5:
+                    gt_2p5 += 1
+                elif lr > 1.5:
+                    gt_1p5_le_2p5 += 1
 
         regions = load_regions(csv_in)
         domain_poly = make_valid_polygon(create_closed_contour(regions[0]))
@@ -529,6 +597,21 @@ def _patzcuaro_regular_postfix_check() -> Dict[str, Any]:
             "n_flag2_hole": n_f2,
             "hole_component_ids": comps_f2,
             "biharmonic_caps": bih_caps,
+            "lebesgue_census": {
+                "dirichlet_o4_laplace": {
+                    "n_interior": int(len(inner_idx)),
+                    "n_ratio_gt_6": lap_gt_6,
+                    "max_ratio": lap_max_ratio,
+                    "n_nonneg_diag": int(lap_nonneg_diag),
+                },
+                "mixed_ghost_neumann_o4": {
+                    "n_neumann": int(np.sum(is_neu)),
+                    "n_flux_fallbacks": int(np.sum(is_fb)),
+                    "n_interior_touching_neumann_no_fallback": int(touch_neu_nofb),
+                    "n_ratio_gt_1p5_le_2p5": int(gt_1p5_le_2p5),
+                    "n_ratio_gt_2p5": int(gt_2p5),
+                },
+            },
             "n_triangles": int(len(tris)),
             "n_centroids_outside_basin": out_cnt,
         }
@@ -579,18 +662,33 @@ def _reconciled_summaries(manifest: Dict[str, Any]) -> Dict[str, Any]:
     bc_o2_s5 = float(b_coup[(b_coup["spatial_order"] == 2) & (b_coup["scale"] == 5)]["rmse"].median())
     bc_o4_s5 = float(b_coup[(b_coup["spatial_order"] == 4) & (b_coup["scale"] == 5)]["rmse"].median())
 
-    # Listings 1-3 live checks
-    sq31 = Cloud.unit_square(n=31)
+    # Listings 1-3 live checks (use fresh unit-square clouds per configuration!)
     u_sin = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
     f_sin = lambda x, y: -2.0 * (np.pi**2) * u_sin(x, y)
-    l1_o2_n15 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=15, verbose=False).solve().error(u_sin)["rmse"]
-    l1_o2_n16 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=16, verbose=False).solve().error(u_sin)["rmse"]
-    l1_o4_n25 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=4, nvec=25, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o2_n15 = Solver(Domain(Cloud.unit_square(n=31), Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=15, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o2_n16 = Solver(Domain(Cloud.unit_square(n=31), Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=16, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o4_n25 = Solver(Domain(Cloud.unit_square(n=31), Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=4, nvec=25, verbose=False).solve().error(u_sin)["rmse"]
+
+    # Cache invalidation probe on one reused Cloud across nvec = 15, 16, 25, 40
+    sq_reuse = Cloud.unit_square(n=31)
+    dom_reuse = Domain(sq_reuse, Dirichlet(0.0))
+    reuse_widths = [
+        int(Solver(dom_reuse, PDE.poisson(source=f_sin), spatial_order=ord_v, nvec=nv_v, verbose=False).solve().neighbors.shape[1])
+        for ord_v, nv_v in ((2, 15), (2, 16), (4, 25), (4, 40))
+    ]
+
+    # Ness Scale 1 Dirichlet & Mixed Poisson canonicalized CSR reduction check
+    ness_s1_path = os.path.join(_RESEARCH_DIR, manifest["lakes"]["Ness"]["scales"]["1"]["cloud_csv"])
+    u_exp = lambda x, y: 2.0 * np.exp(2.0 * x + y)
+    f_exp = lambda x, y: 10.0 * np.exp(2.0 * x + y)
+    p_n1 = Cloud.from_file(ness_s1_path)
+    ness_dir_amg = Solver(Domain(Cloud.from_array(p_n1.p.copy()), Dirichlet(u_exp)), PDE.poisson(source=f_exp), spatial_order=4, linear_solver="amg", amg_backend="native", device="cpu", tol=1e-9, verbose=False).solve()
+    ness_dir_lu = Solver(Domain(Cloud.from_array(p_n1.p.copy()), Dirichlet(u_exp)), PDE.poisson(source=f_exp), spatial_order=4, linear_solver="spsolve", device="cpu", verbose=False).solve()
+    prob_nm = build_problem("Poisson_Neumann", Cloud.from_array(p_n1.p.copy()))
+    ness_mix_amg = Solver(prob_nm.domain, prob_nm.pde, spatial_order=4, linear_solver="amg", amg_backend="native", device="cpu", tol=1e-9, verbose=False).solve()
 
     patz_s2_path = os.path.join(_RESEARCH_DIR, manifest["lakes"]["Patzcuaro"]["scales"]["2"]["cloud_csv"])
     p_s2 = Cloud.from_file(patz_s2_path)
-    u_exp = lambda x, y: 2.0 * np.exp(2.0 * x + y)
-    f_exp = lambda x, y: 10.0 * np.exp(2.0 * x + y)
     l2_1e9 = Solver(Domain(p_s2, Dirichlet(u_exp)), PDE.poisson(source=f_exp), spatial_order=4, linear_solver="amg", amg_backend="native", device="cpu", tol=1e-9, verbose=False).solve()
     l2_1e10 = Solver(Domain(p_s2, Dirichlet(u_exp)), PDE.poisson(source=f_exp), spatial_order=4, linear_solver="amg", amg_backend="native", device="cpu", tol=1e-10, verbose=False).solve()
 
@@ -622,6 +720,14 @@ def _reconciled_summaries(manifest: Dict[str, Any]) -> Dict[str, Any]:
             "o4_nvec25_rmse": float(l1_o4_n25),
             "ratio_o2_n15_over_o4": float(l1_o2_n15 / l1_o4_n25),
             "ratio_o2_n16_over_o4": float(l1_o2_n16 / l1_o4_n25),
+            "reused_cloud_widths": reuse_widths,
+        },
+        "ness_s1_csr_reduction": {
+            "num_nodes": int(len(p_n1.p)),
+            "n_interior": int(np.sum(p_n1.p[:, 2] == 0.0)),
+            "dirichlet_amg": {"iters": int(ness_dir_amg.iterations or 0), "orig_res": ness_dir_amg.residual, "red_res": ness_dir_amg.reduced_residual},
+            "dirichlet_lu": {"orig_res": ness_dir_lu.residual, "red_res": ness_dir_lu.reduced_residual},
+            "mixed_amg": {"iters": int(ness_mix_amg.iterations or 0), "orig_res": ness_mix_amg.residual, "red_res": ness_mix_amg.reduced_residual},
         },
         "listing2_patzcuaro_s2": {
             "num_nodes": int(len(p_s2.p)),

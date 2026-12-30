@@ -233,6 +233,9 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     "rel_l2_error": float(np.linalg.norm(err14) / b_norm),
                     "max_abs_error": float(np.max(np.abs(err14))),
                     "compute_time_s": round(t_op, 6),
+                    "converged_w": "",
+                    "converged_u": "",
+                    "converged": True,
                 }
             )
             rows.append(
@@ -250,6 +253,9 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     ),
                     "max_abs_error": float(np.max(np.abs(err15))),
                     "compute_time_s": round(t_op, 6),
+                    "converged_w": "",
+                    "converged_u": "",
+                    "converged": True,
                 }
             )
 
@@ -291,6 +297,9 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                         "rel_l2_error": errs["rel_l2_error"],
                         "max_abs_error": errs["max_abs_error"],
                         "compute_time_s": round(dt_bvp, 6),
+                        "converged_w": bool(r1.converged),
+                        "converged_u": bool(r2.converged),
+                        "converged": bool(r1.converged and r2.converged),
                     }
                 )
         if verbose:
@@ -414,6 +423,8 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                         "max_abs_error": errs["max_abs_error"],
                         "rel_l2_error": errs["rel_l2_error"],
                         "compute_time_s": round(float(res.compute_time), 6),
+                        "converged": bool(res.converged),
+                        "all_levels_converged": bool(res.converged),
                     }
                 )
 
@@ -438,6 +449,10 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                     p_cur, r_lvl.neighbors, r_lvl.solution, u_exact(p_cur[:, 0], p_cur[:, 1])
                 )
                 level_clouds.append(p_cur)
+                all_lvl_ok = bool(
+                    r_lvl.adaptive_history
+                    and all(bool(h.get("converged", False)) for h in r_lvl.adaptive_history)
+                )
                 rows.append(
                     {
                         "lake": lake,
@@ -449,6 +464,8 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                         "max_abs_error": e_cur["max_abs_error"],
                         "rel_l2_error": e_cur["rel_l2_error"],
                         "compute_time_s": round(float(r_lvl.compute_time), 6),
+                        "converged": bool(r_lvl.converged),
+                        "all_levels_converged": all_lvl_ok,
                     }
                 )
 

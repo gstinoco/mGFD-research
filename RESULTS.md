@@ -14,15 +14,15 @@ Active metrics live in `results/metrics/`, historical release snapshots with pro
 
 Each of the 9 PDE benchmarks in [problems.py](codes/problems.py) is solved across all 20 lakes and Scales 1 through 5 under four CPU configurations (`o2_spsolve`, `o2_amg`, `o4_spsolve`, `o4_amg`) plus CUDA `NativeAMG` on all five scales for the five representative lakes and at Scales 4 and 5 for all 20 lakes.
 
-### Scale 5 Accuracy and Runtime Across All 9 PDE Families
+### Historical Scale 5 Accuracy and Runtime (Archived `v0.13.3` Snapshot)
 
-Median values over all 20 lake geometries at Scale 5 (median $N = 36{,}501$ nodes), compiled from [benchmark_summary_by_problem.csv](results/metrics/benchmark_summary_by_problem.csv) and [convergence_orders.csv](results/metrics/convergence_orders.csv):
+Median values over all 20 lake geometries at Scale 5 (median $N = 36{,}501$ nodes in the historical `v0.13.3` snapshot; `36,493` in the current manifest), prior to the `-2D` `Perturbation` operator reconciliation, CSR zero-elimination, and GPU Jacobi damping cap. For current reconciled values see [benchmark_summary_by_problem.csv](results/metrics/benchmark_summary_by_problem.csv), [convergence_orders.csv](results/metrics/convergence_orders.csv), and [dataset_checksums_and_settings.json](results/metrics/dataset_checksums_and_settings.json):
 
 | PDE Family | Runs | O2 RMSE | O4 RMSE | O4 Gain vs O2 | 5-Scale $p$ (O4) | Scale 5 CPU `spsolve` (O4) | Scale 5 CPU `AMG` (O4) | Scale 5 CUDA `AMG` (O4) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Poisson** (Dirichlet) | 510 | `1.312e-06` | **`6.435e-11`** | **17.7kx** | `3.96` | `2.485 s` | `1.372 s` (`1.81x`) | **`0.951 s`** (`2.61x`) |
 | **Poisson_Neumann** (Mixed) | 510 | `9.338e-06` | **`5.795e-07`** | **8.3x** | `4.75` | `2.492 s` | `1.505 s` (`1.66x`) | **`1.017 s`** (`2.45x`) |
-| **Perturbation** ($D=10^{-5}$) | 510 | `2.242e-06` | **`7.822e-07`** | **3.2x** | `1.11` | `11.74 s` | `14.66 s` | **`5.00 s`** (`2.35x`) |
+| **Perturbation** *(historical, pre-`-2D`)* ($D=10^{-5}$) | 510 | `2.242e-06` | `7.822e-07` | `3.2x` | `1.11` | `11.74 s` | `14.66 s` | `5.00 s` (`2.35x`) |
 | **Heat** (Dirichlet) | 510 | `2.048e-07` | **`9.157e-11`** | **2,227x** | `3.37` | `20.00 s` | `39.15 s` | **`6.72 s`** (`2.98x`) |
 | **Heat_Neumann** (Mixed) | 510 | `2.456e-06` | **`1.181e-07`** | **5.8x** | `4.43` | `11.90 s` | `28.87 s` | **`5.05 s`** (`2.36x`) |
 | **Advection_Diffusion** | 510 | `8.516e-07` | **`1.746e-09`** | **432x** | `3.66` | `47.17 s` | `82.32 s` | **`11.38 s`** (`4.14x`) |
@@ -30,7 +30,7 @@ Median values over all 20 lake geometries at Scale 5 (median $N = 36{,}501$ node
 | **Wave** (Dirichlet) | 510 | `1.190e-06` | **`8.578e-08`** | **16.7x** | `3.16` | `198.65 s` | `96.54 s` (`2.06x`) | **`16.27 s`** (`12.21x`) |
 | **Wave_Neumann** (Mixed) | 510 | `4.941e-06` | **`3.288e-07`** | **6.5x** | `4.03` | `90.39 s` | `50.59 s` (`1.79x`) | **`9.13 s`** (`9.90x`) |
 
-> **Note on second-order `Perturbation` ($D=10^{-5}$):** The frozen historical `v0.13.3` archive row above (`2.242e-06`) used unscaled second-derivative operator entries `-D` and is preserved unchanged for provenance. A separate 255-run second-order rerun (`100` CPU `spsolve`, `100` CPU `AMG`, `55` CUDA `AMG`) using the verified unscaled operator entries `-2.0 * D` in [problems.py](codes/problems.py) (distinct from the scaled moment targets `-2*D / R_i^2`) is stored in [perturbation_corrected_o2.csv](results/metrics/perturbation_corrected_o2.csv) and reproduced via `python3 codes/run_boundary_studies.py --rerun-perturbation-o2`: Scale 5 median RMSE is `3.12e-06`, five-scale median order is `1.80`, and late-scale median order ($p_{3\text{--}5}$) is `1.34`. On Lake Zirahuen Scale 3 (`2,981` interior nodes), separate $x^2$ and $y^2$ moment checks yield maximum errors below `7.0e-17` (diffusion-only) and `6.0e-14` (upwind-split).
+> **Reconciled `-2D` `Perturbation` ($D=10^{-5}$):** The active tables in `results/metrics/benchmark_results.csv` replace the historical `Perturbation` rows with the live `-2D` operator convention (`perturbation_corrected_o2.csv` and `perturbation_corrected_o4.csv`, `255` rows each). At Scale 5, `spsolve` converges `100/100` (`O2` median RMSE `3.12e-06`, slope `1.80`; `O4` median RMSE `1.26e-06`, slope `0.89`). `NativeAMG` misses tolerance in `13/155` `O4` attempts (`2` CPU, `11` CUDA, captured before the GPU damping cap). On matched converged Scale 5 lakes, CPU AMG hits `18/20` (`8.85 s` LU vs `10.72 s` AMG, `0.83x`) and CUDA AMG hits `13/20` (`8.59 s` LU vs `6.34 s` AMG, `1.35x` ratio of medians).
 
 <div align="center">
   <img src="results/figures/fig1_convergence_o2_vs_o4.png" alt="Spatial convergence across 20 lakes and 5 scales" width="940"><br/>
@@ -39,7 +39,7 @@ Median values over all 20 lake geometries at Scale 5 (median $N = 36{,}501$ node
 
 ### 1.1 Accuracy of Row-Scaled Moore-Penrose SVD Stencils, Ghost-Node Neumann, and Auto-BDF4
 
-`mGFD` operates directly with parameter-free, row-scaled Moore-Penrose SVD Taylor stencils and converges monotonically across all five scales and all 20 lakes. All 4,590 primary runs (`2,295 O(h^2)` and `2,295 O(h^4)`) finish with zero execution errors and zero divergences. At `spatial_order=2`, cubic error cancellation on non-symmetric interior stars lifts empirical convergence orders from ~1.05 to `2.13`–`2.26` across Dirichlet elliptic, parabolic, and hyperbolic benchmarks.
+`mGFD` operates directly with parameter-free, row-scaled Moore-Penrose SVD Taylor stencils and converges monotonically across all five scales and all 20 lakes on the non-`Perturbation` suite. All `4,080` non-`Perturbation` primary runs and all `255` reconciled `Perturbation O2` runs finish with zero execution errors and zero non-converged solves; among `255` reconciled `Perturbation O4` attempts, `NativeAMG` misses tolerance in `13/155` attempts (`2` CPU, `11` CUDA). At `spatial_order=2`, cubic error cancellation on non-symmetric interior stars lifts empirical convergence orders from ~1.05 to `2.13`–`2.26` across Dirichlet elliptic, parabolic, and hyperbolic benchmarks.
 
 At `spatial_order=4`, 14-monomial Taylor stencils drive `Poisson` median RMSE down to `6.44e-11` (up to `115kx` below `O(h^2)` on `Ladoga`, median curve slope $p = 4.20$). Automatic `BDF4` time integration (`time_scheme="auto"`) removes the second-order Crank-Nicolson temporal ceiling on parabolic problems: `Heat` reaches `9.16e-11` (`2,227x` below `O(h^2)`, up to `3,474x` on `Malawi`), `Advection_Diffusion` reaches `1.75e-09` (`432x` below `O(h^2)`, up to `1,064x` on `Baikal`), and `Advection_Reaction_Diffusion` reaches `4.30e-10` (`856x` below `O(h^2)`, up to `2,945x` on `Cuitzeo`).
 

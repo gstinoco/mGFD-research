@@ -251,15 +251,15 @@
     "data/Zirahuen/5/Zirahuen_cloud.csv": "fc7ce1e0af5b49017470dce4de68ca469a5cb68ff3af1d0b7c9e189d3130003a"
   },
   "metrics_sha256": {
-    "benchmark_results.csv": "641246d8b401f4ed52e513ea394517903a4654e89a2954b32bb7374377ded590",
-    "benchmark_summary_by_problem.csv": "1d012f1c2a0f034203bdba8c2f229495d3c1db825484b9939796824a54da157f",
-    "convergence_orders.csv": "ecf73e66047c117bfca1d3a305ab5444b69ba9a18629faca4f41a66db43533b9",
+    "benchmark_results.csv": "a005e7f3e8e68cc751f71effb473be8d5ed36b5efe67657080310d7b82995951",
+    "benchmark_summary_by_problem.csv": "df499a710aa6628fb7c59a8324e09c838bed4aaf6160176bb0b319461a6c8d38",
+    "convergence_orders.csv": "c72529955be2a7c7c2e6ee7e29395ceb4057034f4165b17b36b96a101be8749a",
     "perturbation_corrected_o2.csv": "3bc5eef0c63d7bfd24e8e962261d71b4ef815922c6daf3493cfdec2a3d6b8321",
     "perturbation_corrected_o4.csv": "f48f492727e54b40290af26b67e89e46118c6880f1d6eb7a74a2dc8baed86c34",
     "perturbation_scaling_corrected.csv": "e69251ffedf47651a547524dcc2ee7abc9a4cf612a18016309fe5d5b4130fd63",
-    "study_adaptivity.csv": "f01d8b94d71d84854ca9236d79c33541dd21b28fda0b5d8d1eff7a7eb6e038b6",
-    "study_amg_scaling.csv": "aec2648e6343910dc220caa53cab62c3215996cd35cfcbce54135708a74dc547",
-    "study_biharmonic.csv": "eb7cd66d2b3f150c32e1f810b12e258da59baaf9a0eece834aa73e38c44d2c42",
-    "study_cloudgen_benchmark.csv": "ee3ffa0b32f2f2b9b72c6f5166997af827e861250d26496bfa33dcc20525f663"
+    "study_adaptivity.csv": "34aa58c2623b62b76bc587691c1215c68d1418f59a480223f126e9de24569c79",
+    "study_amg_scaling.csv": "07d4596561fb2e730feda8a47268b9ceabfbda1c2d927445830b764e58321e72",
+    "study_biharmonic.csv": "35afd1e765706e3f50a9115bd62c8eba7b1a3fd73dde7eba0def69f970c41f80",
+    "study_cloudgen_benchmark.csv": "c7369503784a012a1819e6d5559ae3ae8d34c651442a85b1db92ccf6b71645f8"
   }
 }

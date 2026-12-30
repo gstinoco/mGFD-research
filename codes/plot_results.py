@@ -160,7 +160,16 @@ def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
                 )
                 .sort_values("h", ascending=False)
             )
-            slope = compute_convergence_order(agg["h"].tolist(), agg["med"].tolist())
+            lake_slopes = []
+            for _, ldf in sub_c.groupby("lake"):
+                ldf_s = ldf.sort_values("empirical_h", ascending=False)
+                if len(ldf_s) >= 2:
+                    sl = compute_convergence_order(
+                        ldf_s["empirical_h"].tolist(), ldf_s["rmse"].tolist()
+                    )
+                    if np.isfinite(sl):
+                        lake_slopes.append(sl)
+            slope = float(np.median(lake_slopes)) if lake_slopes else float("nan")
             tag = f"{label} (p={slope:.2f})" if np.isfinite(slope) else label
             ax.loglog(
                 agg["h"],
@@ -290,14 +299,23 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
         ("direct_operator_14", "Direct nabla^4 u (14-term)", _PALETTE["o4"], "^"),
         ("direct_operator_15_reaction", "Direct nabla^4 u + 3u (15-term)", _PALETTE["o2"], "s"),
     ):
+        sub_raw = df[df["mode"] == mode]
         sub = (
-            df[df["mode"] == mode]
-            .groupby("scale")
+            sub_raw.groupby("scale")
             .agg(h=("empirical_h", "median"), e=("rel_l2_error", "median"))
             .sort_values("h", ascending=False)
         )
         if not sub.empty:
-            p_ord = compute_convergence_order(sub["h"].tolist(), sub["e"].tolist())
+            lslopes = []
+            for _, ldf in sub_raw.groupby("lake"):
+                ldf_s = ldf.sort_values("empirical_h", ascending=False)
+                if len(ldf_s) >= 2:
+                    sl = compute_convergence_order(
+                        ldf_s["empirical_h"].tolist(), ldf_s["rel_l2_error"].tolist()
+                    )
+                    if np.isfinite(sl):
+                        lslopes.append(sl)
+            p_ord = float(np.median(lslopes)) if lslopes else float("nan")
             ax0.loglog(
                 sub["h"],
                 sub["e"],
@@ -318,9 +336,9 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
         (2, "Coupled BVP O(h^2)", _PALETTE["o2"], "s"),
         (4, "Coupled BVP O(h^4)", _PALETTE["o4"], "^"),
     ):
+        sub_raw = df[(df["mode"] == "coupled_bvp") & (df["spatial_order"] == order)]
         sub = (
-            df[(df["mode"] == "coupled_bvp") & (df["spatial_order"] == order)]
-            .groupby("scale")
+            sub_raw.groupby("scale")
             .agg(
                 h=("empirical_h", "median"),
                 e=("rmse", "median"),
@@ -328,7 +346,16 @@ def plot_biharmonic(metrics_dir: str, fig_dir: str) -> None:
             .sort_values("h", ascending=False)
         )
         if not sub.empty:
-            p_ord = compute_convergence_order(sub["h"].tolist(), sub["e"].tolist())
+            lslopes = []
+            for _, ldf in sub_raw.groupby("lake"):
+                ldf_s = ldf.sort_values("empirical_h", ascending=False)
+                if len(ldf_s) >= 2:
+                    sl = compute_convergence_order(
+                        ldf_s["empirical_h"].tolist(), ldf_s["rmse"].tolist()
+                    )
+                    if np.isfinite(sl):
+                        lslopes.append(sl)
+            p_ord = float(np.median(lslopes)) if lslopes else float("nan")
             ax1.loglog(
                 sub["h"],
                 sub["e"],
