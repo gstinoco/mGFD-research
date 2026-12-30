@@ -424,7 +424,7 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
 
     df = pd.read_csv(csv_path)
     ok = df[df["status"] == "ok"].copy()
-    ok["t_step_s"] = ok["compute_time_s"] / ok["t_steps"].clip(lower=1)
+    ok["t_step_s"] = ok["compute_time_s"] / (ok["t_steps"] - 1).clip(lower=1)
     pdes = ["Poisson", "Poisson_Neumann", "Perturbation", "Heat", "Wave"]
 
     # 2. Plot 2x5 scaling curves across spatial orders and PDEs
@@ -470,7 +470,7 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
             if r_idx == 0:
                 ax.set_title(_SHORT_PDE.get(prob, prob), fontweight="bold")
             if c_idx == 0:
-                ax.set_ylabel(f"O(h^{order}) Time / Step (s)")
+                ax.set_ylabel(f"O(h^{order}) Time / step or solve (s)")
             if r_idx == 1:
                 ax.set_xlabel("Nodes N (Scales 1-5)")
             if r_idx == 0 and c_idx == 0:

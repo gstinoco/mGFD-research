@@ -43,6 +43,7 @@ Last Modification:
 import argparse
 import concurrent.futures
 import gc
+import hashlib
 import json
 import logging
 import multiprocessing as mp
@@ -72,6 +73,26 @@ from mGFD.viz import plot_stationary, plot_transient  # noqa: E402
 from problems import build_problem  # noqa: E402
 
 logger = logging.getLogger(__name__)
+
+
+def _problem_fingerprint(prob: Any, cfl_target: float, tol_val: float) -> str:
+    """
+    Compute a short SHA-256 fingerprint over PDE operator and solver settings.
+    """
+    op_vals = np.asarray(prob.pde.operator, dtype=np.float64).ravel().tolist()
+    payload = json.dumps(
+        {
+            "problem": prob.name if hasattr(prob, "name") else "",
+            "order": int(prob.order),
+            "operator": op_vals,
+            "upwind": bool(prob.upwind),
+            "t_span": list(prob.t_span) if prob.t_span is not None else None,
+            "cfl": float(cfl_target),
+            "tol": float(tol_val),
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
 
 def _has_cuda() -> bool:
@@ -298,12 +319,14 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
 
         for bcfg in configs:
             cfg_id = bcfg["id"]
-            key = (prob_name, lake, scale, cfg_id, device)
-            if key in done_keys:
-                continue
-
             cloud = Cloud.from_array(p)
             prob = build_problem(prob_name, cloud)
+            fp = _problem_fingerprint(prob, cfl_target, tol_val)
+            key = (prob_name, lake, scale, cfg_id, device)
+            if key in done_keys and (
+                (prob_name, lake, scale, cfg_id, device, fp) in done_keys
+            ):
+                continue
 
             try:
                 solver = Solver(
@@ -317,6 +340,7 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
                     verbose=False,
                     spatial_order=int(bcfg["spatial_order"]),
                     linear_solver=str(bcfg["linear_solver"]),
+                    amg_backend="native",
                     tol=tol_val,
                 )
                 result = solver.solve(t_span=prob.t_span) if prob.order > 0 else solver.solve()
@@ -341,6 +365,12 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
                         "spatial_order": int(bcfg["spatial_order"]),
                         "nvec": int(bcfg["nvec"]),
                         "linear_solver": str(bcfg["linear_solver"]),
+                        "effective_linear_solver": getattr(
+                            result, "effective_linear_solver", None
+                        ),
+                        "effective_preconditioner": getattr(
+                            result, "effective_preconditioner", None
+                        ),
                         "device": device,
                         "upwind": prob.upwind,
                         "converged": bool(result.converged),
@@ -348,6 +378,10 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
                         "iterations": (
                             int(result.iterations) if result.iterations is not None else 0
                         ),
+                        "residual": (
+                            float(result.residual) if result.residual is not None else np.nan
+                        ),
+                        "problem_fingerprint": fp,
                         "dt": float(result.dt) if result.dt is not None else np.nan,
                         "t_steps": int(result.t_steps) if result.t_steps is not None else 1,
                         "rmse": errs["rmse"],
@@ -403,11 +437,15 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
                         "spatial_order": int(bcfg["spatial_order"]),
                         "nvec": int(bcfg["nvec"]),
                         "linear_solver": str(bcfg["linear_solver"]),
+                        "effective_linear_solver": None,
+                        "effective_preconditioner": None,
                         "device": device,
                         "upwind": prob.upwind,
                         "converged": False,
                         "compute_time_s": np.nan,
                         "iterations": 0,
+                        "residual": np.nan,
+                        "problem_fingerprint": fp,
                         "dt": np.nan,
                         "t_steps": 0,
                         "rmse": np.nan,
@@ -482,21 +520,21 @@ def run_benchmark(
 
     master_csv = os.path.join(metrics_dir, "benchmark_results.csv")
     existing_rows: List[Dict[str, Any]] = []
-    done_keys: Set[Tuple[str, str, str, str, str]] = set()
+    done_keys: Set[Tuple[str, ...]] = set()
     if resume and os.path.exists(master_csv):
         prev_df = pd.read_csv(master_csv)
         existing_rows = prev_df.to_dict(orient="records")
         for r in existing_rows:
-            if r.get("status") == "ok":
-                done_keys.add(
-                    (
-                        str(r["problem"]),
-                        str(r["lake"]),
-                        str(r["scale"]),
-                        str(r["config_id"]),
-                        str(r["device"]),
-                    )
+            if r.get("status") == "ok" and pd.notna(r.get("problem_fingerprint")):
+                base_key = (
+                    str(r["problem"]),
+                    str(r["lake"]),
+                    str(r["scale"]),
+                    str(r["config_id"]),
+                    str(r["device"]),
                 )
+                done_keys.add(base_key)
+                done_keys.add((*base_key, str(r["problem_fingerprint"])))
 
     # 2. Resolve active filters and build CPU/CUDA task queues
     cuda_ok = _has_cuda()

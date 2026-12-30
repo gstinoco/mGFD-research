@@ -263,6 +263,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     nvec=nvec,
                     spatial_order=order,
                     linear_solver="amg",
+                    amg_backend="native",
                     verbose=False,
                 ).solve()
                 c2 = Cloud.from_array(p)
@@ -272,6 +273,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     nvec=nvec,
                     spatial_order=order,
                     linear_solver="amg",
+                    amg_backend="native",
                     verbose=False,
                 ).solve()
                 dt_bvp = time.perf_counter() - t_bvp
@@ -395,6 +397,7 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                     nvec=nvec,
                     spatial_order=order,
                     linear_solver="amg",
+                    amg_backend="native",
                     verbose=False,
                 ).solve()
                 errs = compute_error_metrics(
@@ -425,6 +428,7 @@ def run_adaptivity_study(verbose: bool = True) -> pd.DataFrame:
                     nvec=nvec,
                     spatial_order=order,
                     linear_solver="amg",
+                    amg_backend="native",
                     verbose=False,
                 ).solve_adaptive(
                     max_levels=n_pass, tol=0.0, indicator="combined", dorfler_theta=0.45
@@ -552,6 +556,7 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
                                 spatial_order=order,
                                 linear_solver=lin_solver,
                                 preconditioner=precond,
+                                amg_backend="native",
                                 tol=tol_val,
                             )
                             result = (
@@ -574,7 +579,13 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
                                     "problem": prob_name,
                                     "spatial_order": order,
                                     "linear_solver": lin_solver,
+                                    "effective_linear_solver": getattr(
+                                        result, "effective_linear_solver", None
+                                    ),
                                     "preconditioner": precond or "none",
+                                    "effective_preconditioner": getattr(
+                                        result, "effective_preconditioner", None
+                                    ),
                                     "device": dev,
                                     "converged": bool(result.converged),
                                     "compute_time_s": round(float(result.compute_time), 6),
@@ -585,6 +596,14 @@ def run_amg_scaling_study(verbose: bool = True) -> pd.DataFrame:
                                         int(result.iterations)
                                         if result.iterations is not None
                                         else 0
+                                    ),
+                                    "filter_iterations": int(
+                                        (result.solver_stats or {}).get("filter_iterations", 0)
+                                    ),
+                                    "residual": (
+                                        float(result.residual)
+                                        if result.residual is not None
+                                        else np.nan
                                     ),
                                     "rmse": errs["rmse"],
                                     "max_abs_error": errs["max_abs_error"],

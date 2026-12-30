@@ -1,0 +1,890 @@
+{
+  "mixed_o4_catemaco_causal": {
+    "lake": "Catemaco",
+    "num_nodes": 36382,
+    "n_neumann": 664,
+    "n_ghost": 654,
+    "n_fallback": 10,
+    "n_ray_2pt": 5,
+    "original": {
+      "rmse": 0.012646571535057693,
+      "neu_bnd_rmse": 0.044035940735458745,
+      "max_abs": 0.5046724678961496,
+      "worst_idx": 803
+    },
+    "exact_rhs_all_fallbacks": {
+      "rmse": 3.557012767423861e-07,
+      "neu_bnd_rmse": 6.731311099633221e-07,
+      "max_abs": 5.332639931410199e-06,
+      "worst_idx": 739
+    },
+    "exact_rhs_rays_only": {
+      "rmse": 0.0007752034910184782,
+      "neu_bnd_rmse": 0.0017500673861348,
+      "max_abs": 0.0210295942382821,
+      "worst_idx": 804
+    }
+  },
+  "mixed_o4_balkhash_causal": {
+    "lake": "Balkhash",
+    "num_nodes": 36995,
+    "n_neumann": 1280,
+    "n_ghost": 1262,
+    "n_fallback": 18,
+    "n_ray_2pt": 2,
+    "original": {
+      "rmse": 0.007011631296620717,
+      "neu_bnd_rmse": 0.011990212525184714,
+      "max_abs": 0.09552371015288941,
+      "worst_idx": 2190
+    },
+    "exact_rhs_all_fallbacks": {
+      "rmse": 2.9817964529559515e-07,
+      "neu_bnd_rmse": 6.707456058268644e-07,
+      "max_abs": 6.239047888101368e-06,
+      "worst_idx": 33401
+    },
+    "exact_rhs_rays_only": {
+      "rmse": 0.00010867387046814821,
+      "neu_bnd_rmse": 0.00018090749760015214,
+      "max_abs": 0.0008921827173189456,
+      "worst_idx": 2192
+    }
+  },
+  "mixed_o4_census": {
+    "fallback_counts_s5_o4": [
+      {
+        "lake": "Alchichica",
+        "n_neumann": 492,
+        "n_fallback": 0
+      },
+      {
+        "lake": "Baikal",
+        "n_neumann": 1023,
+        "n_fallback": 1
+      },
+      {
+        "lake": "Balkhash",
+        "n_neumann": 1280,
+        "n_fallback": 18
+      },
+      {
+        "lake": "Caspio",
+        "n_neumann": 782,
+        "n_fallback": 6
+      },
+      {
+        "lake": "Catemaco",
+        "n_neumann": 664,
+        "n_fallback": 10
+      },
+      {
+        "lake": "Chapala",
+        "n_neumann": 695,
+        "n_fallback": 0
+      },
+      {
+        "lake": "Cuitzeo",
+        "n_neumann": 680,
+        "n_fallback": 5
+      },
+      {
+        "lake": "Erie",
+        "n_neumann": 709,
+        "n_fallback": 3
+      },
+      {
+        "lake": "Huron",
+        "n_neumann": 1036,
+        "n_fallback": 2
+      },
+      {
+        "lake": "Ladoga",
+        "n_neumann": 655,
+        "n_fallback": 0
+      },
+      {
+        "lake": "Malawi",
+        "n_neumann": 846,
+        "n_fallback": 1
+      },
+      {
+        "lake": "Metztitl\u00e1n",
+        "n_neumann": 873,
+        "n_fallback": 5
+      },
+      {
+        "lake": "Ness",
+        "n_neumann": 772,
+        "n_fallback": 1
+      },
+      {
+        "lake": "Patzcuaro",
+        "n_neumann": 929,
+        "n_fallback": 3
+      },
+      {
+        "lake": "Poopo",
+        "n_neumann": 751,
+        "n_fallback": 2
+      },
+      {
+        "lake": "Santa Maria del Oro",
+        "n_neumann": 553,
+        "n_fallback": 0
+      },
+      {
+        "lake": "Titicaca",
+        "n_neumann": 1105,
+        "n_fallback": 0
+      },
+      {
+        "lake": "Yuriria",
+        "n_neumann": 694,
+        "n_fallback": 2
+      },
+      {
+        "lake": "Zempoala",
+        "n_neumann": 769,
+        "n_fallback": 5
+      },
+      {
+        "lake": "Zirahuen",
+        "n_neumann": 559,
+        "n_fallback": 0
+      }
+    ],
+    "families_s5": {
+      "Poisson_Neumann": {
+        "o2_med_rmse": 9.337942209683554e-06,
+        "o4_med_rmse": 5.795433834809589e-07,
+        "o4_worst_lake": "Catemaco",
+        "o4_worst_rmse": 0.0126465715276655,
+        "o4_max_abs_lake": "Catemaco",
+        "o4_max_abs_err": 0.5046724678845376,
+        "o4_worse_than_o2_count": 4,
+        "o4_worse_than_o2_lakes": [
+          "Balkhash",
+          "Catemaco",
+          "Patzcuaro",
+          "Yuriria"
+        ]
+      },
+      "Heat_Neumann": {
+        "o2_med_rmse": 2.4560779957857467e-06,
+        "o4_med_rmse": 1.1811508207473565e-07,
+        "o4_worst_lake": "Balkhash",
+        "o4_worst_rmse": 0.0005154067372208,
+        "o4_max_abs_lake": "Catemaco",
+        "o4_max_abs_err": 0.0164097179574604,
+        "o4_worse_than_o2_count": 4,
+        "o4_worse_than_o2_lakes": [
+          "Balkhash",
+          "Catemaco",
+          "Cuitzeo",
+          "Patzcuaro"
+        ]
+      },
+      "Wave_Neumann": {
+        "o2_med_rmse": 4.940925104466706e-06,
+        "o4_med_rmse": 3.288144901033229e-07,
+        "o4_worst_lake": "Balkhash",
+        "o4_worst_rmse": 0.0006314099311084,
+        "o4_max_abs_lake": "Catemaco",
+        "o4_max_abs_err": 0.0166821609189251,
+        "o4_worse_than_o2_count": 4,
+        "o4_worse_than_o2_lakes": [
+          "Balkhash",
+          "Catemaco",
+          "Cuitzeo",
+          "Patzcuaro"
+        ]
+      }
+    }
+  },
+  "gpu_checks": {
+    "cuda_available": true,
+    "cuda_graph_on_vs_off_patzcuaro_s5_o4": {
+      "Poisson": {
+        "on": {
+          "mean_s": 0.5829302773345262,
+          "std_s": 0.02843416617699127,
+          "times_s": [
+            0.5479036059696227,
+            0.6175492240581661,
+            0.5833380019757897
+          ],
+          "rmse": 2.1658608853025874e-10,
+          "residual": 2.361172775242524e-10,
+          "iterations": 53,
+          "filter_iterations": 0,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 106,
+          "filter_graph_replays": 0,
+          "max_coarse_size": 235
+        },
+        "off": {
+          "mean_s": 0.6466549780064573,
+          "std_s": 0.012942562191035437,
+          "times_s": [
+            0.6622148780152202,
+            0.6305274530313909,
+            0.6472226029727608
+          ],
+          "rmse": 2.1666955629730188e-10,
+          "residual": 7.125971920921619e-10,
+          "iterations": 53,
+          "filter_iterations": 0,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 0,
+          "filter_graph_replays": 0,
+          "max_coarse_size": 235
+        },
+        "speedup_on_vs_off": 1.109317877539858
+      },
+      "Heat": {
+        "on": {
+          "mean_s": 1.5655142863591511,
+          "std_s": 0.0078867074878069,
+          "times_s": [
+            1.5765269540715963,
+            1.558477888815105,
+            1.5615380161907524
+          ],
+          "rmse": 7.425046659598751e-10,
+          "residual": 5.773904693790935e-09,
+          "iterations": 752,
+          "filter_iterations": 0,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 832,
+          "filter_graph_replays": 0,
+          "max_coarse_size": 153
+        },
+        "off": {
+          "mean_s": 2.819680221611634,
+          "std_s": 0.01284706867261739,
+          "times_s": [
+            2.802064389921725,
+            2.824636823963374,
+            2.832339450949803
+          ],
+          "rmse": 7.425046965186283e-10,
+          "residual": 5.77390480657555e-09,
+          "iterations": 752,
+          "filter_iterations": 0,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 0,
+          "filter_graph_replays": 0,
+          "max_coarse_size": 153
+        },
+        "speedup_on_vs_off": 1.8011207219125687
+      },
+      "Wave": {
+        "on": {
+          "mean_s": 1.294302376608054,
+          "std_s": 0.020316753231194508,
+          "times_s": [
+            1.322686814935878,
+            1.283970006974414,
+            1.2762503079138696
+          ],
+          "rmse": 1.1306242397770359e-07,
+          "residual": 7.305808196013612e-10,
+          "iterations": 124,
+          "filter_iterations": 3328,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 248,
+          "filter_graph_replays": 832,
+          "max_coarse_size": 170
+        },
+        "off": {
+          "mean_s": 3.167382462415844,
+          "std_s": 0.0040884773909290245,
+          "times_s": [
+            3.167436877032742,
+            3.172362375073135,
+            3.162348135141656
+          ],
+          "rmse": 1.1306242395188284e-07,
+          "residual": 7.305808200138617e-10,
+          "iterations": 124,
+          "filter_iterations": 3328,
+          "cuda_graph_captured": true,
+          "cuda_graph_replays": 0,
+          "filter_graph_replays": 0,
+          "max_coarse_size": 170
+        },
+        "speedup_on_vs_off": 2.447173488714843
+      }
+    },
+    "wave_matched_tol_ness_s5_o4": [
+      {
+        "label": "cpu_lu_tol1e-9",
+        "device": "cpu",
+        "solver": "spsolve",
+        "tol": 1e-09,
+        "time_s": 37.43077235808596,
+        "t_steps": 2237,
+        "iterations": 2236,
+        "filter_iterations": 62535,
+        "rmse_mean_time": 7.438539151094854e-09,
+        "final_rmse": 2.445664557699702e-10,
+        "residual": 5.105506300833632e-16,
+        "converged": true
+      },
+      {
+        "label": "cpu_amg_tol1e-9",
+        "device": "cpu",
+        "solver": "amg",
+        "tol": 1e-09,
+        "time_s": 25.16265859408304,
+        "t_steps": 2237,
+        "iterations": 2247,
+        "filter_iterations": 49332,
+        "rmse_mean_time": 8.704298513415595e-09,
+        "final_rmse": 4.764412320950532e-09,
+        "residual": 5.120542676955449e-11,
+        "converged": true
+      },
+      {
+        "label": "cpu_amg_tol1e-10",
+        "device": "cpu",
+        "solver": "amg",
+        "tol": 1e-10,
+        "time_s": 27.380828337045386,
+        "t_steps": 2237,
+        "iterations": 2355,
+        "filter_iterations": 62558,
+        "rmse_mean_time": 7.873451487318804e-09,
+        "final_rmse": 2.497443263427507e-09,
+        "residual": 5.132381377737553e-11,
+        "converged": true
+      },
+      {
+        "label": "cuda_amg_tol1e-9",
+        "device": "cuda",
+        "solver": "amg",
+        "tol": 1e-09,
+        "time_s": 10.454190615098923,
+        "t_steps": 2237,
+        "iterations": 3681,
+        "filter_iterations": 53760,
+        "rmse_mean_time": 1.1212054309799857e-07,
+        "final_rmse": 1.654595284190485e-07,
+        "residual": 1.099044339252523e-12,
+        "converged": true
+      },
+      {
+        "label": "cuda_amg_tol1e-10",
+        "device": "cuda",
+        "solver": "amg",
+        "tol": 1e-10,
+        "time_s": 11.961917700013146,
+        "t_steps": 2237,
+        "iterations": 4385,
+        "filter_iterations": 80340,
+        "rmse_mean_time": 1.0311484467836458e-08,
+        "final_rmse": 9.872467401349865e-09,
+        "residual": 1.0853695725606785e-12,
+        "converged": true
+      },
+      {
+        "label": "cuda_amg_tol1e-11",
+        "device": "cuda",
+        "solver": "amg",
+        "tol": 1e-11,
+        "time_s": 12.190924588823691,
+        "t_steps": 2237,
+        "iterations": 4467,
+        "filter_iterations": 80516,
+        "rmse_mean_time": 7.438349631035465e-09,
+        "final_rmse": 2.3505094430501707e-10,
+        "residual": 1.0822077669962755e-12,
+        "converged": true
+      }
+    ],
+    "cuda_coarse_and_vram_s5_o4": [
+      {
+        "lake": "Zirahuen",
+        "problem": "Poisson",
+        "num_nodes": 36287,
+        "max_coarse_size": 191,
+        "pool_total_mib": 23.93,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Zirahuen",
+        "problem": "Poisson_Neumann",
+        "num_nodes": 36287,
+        "max_coarse_size": 176,
+        "pool_total_mib": 47.72,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Zirahuen",
+        "problem": "Heat",
+        "num_nodes": 36287,
+        "max_coarse_size": 146,
+        "pool_total_mib": 61.11,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Zirahuen",
+        "problem": "Wave",
+        "num_nodes": 36287,
+        "max_coarse_size": 167,
+        "pool_total_mib": 131.95,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Zirahuen",
+        "problem": "Perturbation",
+        "num_nodes": 36287,
+        "max_coarse_size": 149,
+        "pool_total_mib": 164.57,
+        "converged": false,
+        "graph_captured": true
+      },
+      {
+        "lake": "Patzcuaro",
+        "problem": "Poisson",
+        "num_nodes": 36702,
+        "max_coarse_size": 235,
+        "pool_total_mib": 24.45,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Patzcuaro",
+        "problem": "Poisson_Neumann",
+        "num_nodes": 36702,
+        "max_coarse_size": 193,
+        "pool_total_mib": 48.58,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Patzcuaro",
+        "problem": "Heat",
+        "num_nodes": 36702,
+        "max_coarse_size": 153,
+        "pool_total_mib": 63.92,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Patzcuaro",
+        "problem": "Wave",
+        "num_nodes": 36702,
+        "max_coarse_size": 170,
+        "pool_total_mib": 145.14,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Patzcuaro",
+        "problem": "Perturbation",
+        "num_nodes": 36702,
+        "max_coarse_size": 162,
+        "pool_total_mib": 177.46,
+        "converged": false,
+        "graph_captured": true
+      },
+      {
+        "lake": "Huron",
+        "problem": "Poisson",
+        "num_nodes": 36859,
+        "max_coarse_size": 244,
+        "pool_total_mib": 24.68,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Huron",
+        "problem": "Poisson_Neumann",
+        "num_nodes": 36859,
+        "max_coarse_size": 210,
+        "pool_total_mib": 49.03,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Huron",
+        "problem": "Heat",
+        "num_nodes": 36859,
+        "max_coarse_size": 162,
+        "pool_total_mib": 62.89,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Huron",
+        "problem": "Wave",
+        "num_nodes": 36859,
+        "max_coarse_size": 180,
+        "pool_total_mib": 141.08,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Huron",
+        "problem": "Perturbation",
+        "num_nodes": 36859,
+        "max_coarse_size": 155,
+        "pool_total_mib": 173.31,
+        "converged": false,
+        "graph_captured": true
+      },
+      {
+        "lake": "Titicaca",
+        "problem": "Poisson",
+        "num_nodes": 36871,
+        "max_coarse_size": 245,
+        "pool_total_mib": 24.73,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Titicaca",
+        "problem": "Poisson_Neumann",
+        "num_nodes": 36871,
+        "max_coarse_size": 206,
+        "pool_total_mib": 49.08,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Titicaca",
+        "problem": "Heat",
+        "num_nodes": 36871,
+        "max_coarse_size": 161,
+        "pool_total_mib": 64.39,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Titicaca",
+        "problem": "Wave",
+        "num_nodes": 36871,
+        "max_coarse_size": 181,
+        "pool_total_mib": 150.84,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Titicaca",
+        "problem": "Perturbation",
+        "num_nodes": 36871,
+        "max_coarse_size": 165,
+        "pool_total_mib": 182.98,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Ness",
+        "problem": "Poisson",
+        "num_nodes": 17287,
+        "max_coarse_size": 146,
+        "pool_total_mib": 11.52,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Ness",
+        "problem": "Poisson_Neumann",
+        "num_nodes": 17287,
+        "max_coarse_size": 117,
+        "pool_total_mib": 22.88,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Ness",
+        "problem": "Heat",
+        "num_nodes": 17287,
+        "max_coarse_size": 82,
+        "pool_total_mib": 32.86,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Ness",
+        "problem": "Wave",
+        "num_nodes": 17287,
+        "max_coarse_size": 90,
+        "pool_total_mib": 85.47,
+        "converged": true,
+        "graph_captured": true
+      },
+      {
+        "lake": "Ness",
+        "problem": "Perturbation",
+        "num_nodes": 17287,
+        "max_coarse_size": 88,
+        "pool_total_mib": 100.01,
+        "converged": false,
+        "graph_captured": true
+      }
+    ]
+  },
+  "patzcuaro_regular_postfix": {
+    "num_nodes": 12475,
+    "n_flag1_outer": 912,
+    "n_flag2_hole": 255,
+    "hole_component_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "biharmonic_diag": {
+      "degree_counts": {
+        "4": 11308
+      },
+      "expanded_nodes": 7,
+      "min_required_degree": 4
+    },
+    "biharmonic_min_inner_nnz": 21,
+    "biharmonic_max_err_x4": 0.010272979736328125,
+    "n_triangles": 23761,
+    "n_centroids_outside_basin": 0
+  },
+  "reconciled_summaries": {
+    "manifest_scale_node_medians": {
+      "1": 732.5,
+      "2": 1529.5,
+      "3": 3552.5,
+      "4": 8786.0,
+      "5": 36493.0
+    },
+    "scaling_non_converged_rows": [
+      {
+        "lake": "Huron",
+        "scale": 2,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 72,
+        "rmse": 0.003513983954972,
+        "compute_time_s": 0.416265
+      },
+      {
+        "lake": "Huron",
+        "scale": 5,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 4870,
+        "rmse": 0.0015495507452276,
+        "compute_time_s": 9.037254
+      },
+      {
+        "lake": "Ness",
+        "scale": 3,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 608,
+        "rmse": 9.535301031403196e-05,
+        "compute_time_s": 0.815583
+      },
+      {
+        "lake": "Ness",
+        "scale": 5,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 210,
+        "rmse": 0.0016774203705985,
+        "compute_time_s": 2.661202
+      },
+      {
+        "lake": "Patzcuaro",
+        "scale": 3,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 410,
+        "rmse": 0.0005633736201073,
+        "compute_time_s": 0.822694
+      },
+      {
+        "lake": "Patzcuaro",
+        "scale": 5,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 1512,
+        "rmse": 0.0041340758365588,
+        "compute_time_s": 6.439147
+      },
+      {
+        "lake": "Titicaca",
+        "scale": 3,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 209,
+        "rmse": 0.0020051622951656,
+        "compute_time_s": 0.671573
+      },
+      {
+        "lake": "Zirahuen",
+        "scale": 4,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 148,
+        "rmse": 0.0022333803193919,
+        "compute_time_s": 1.334346
+      },
+      {
+        "lake": "Zirahuen",
+        "scale": 4,
+        "problem": "Poisson_Neumann",
+        "spatial_order": 2,
+        "linear_solver": "cg",
+        "preconditioner": "ilu",
+        "device": "cpu",
+        "iterations": 5000,
+        "rmse": 1.8786021321851395e+33,
+        "compute_time_s": 12.454967
+      },
+      {
+        "lake": "Zirahuen",
+        "scale": 5,
+        "problem": "Perturbation",
+        "spatial_order": 4,
+        "linear_solver": "amg",
+        "preconditioner": "amg",
+        "device": "cuda",
+        "iterations": 1727,
+        "rmse": 0.0014884538405453,
+        "compute_time_s": 6.707431
+      }
+    ],
+    "table6_perturbation_s5_o4": {
+      "spsolve_none_cpu": {
+        "converged_count": 5,
+        "total": 5,
+        "median_time_converged_s": 6.323747,
+        "median_iter_converged": 1.0,
+        "failed_lakes": [],
+        "failed_times_s": []
+      },
+      "bicgstab_ilu_cpu": {
+        "converged_count": 5,
+        "total": 5,
+        "median_time_converged_s": 6.165769,
+        "median_iter_converged": 3.0,
+        "failed_lakes": [],
+        "failed_times_s": []
+      },
+      "amg_amg_cpu": {
+        "converged_count": 5,
+        "total": 5,
+        "median_time_converged_s": 9.049254,
+        "median_iter_converged": 471.0,
+        "failed_lakes": [],
+        "failed_times_s": []
+      },
+      "amg_amg_cuda": {
+        "converged_count": 1,
+        "total": 5,
+        "median_time_converged_s": 8.373267,
+        "median_iter_converged": 3861.0,
+        "failed_lakes": [
+          "Huron",
+          "Ness",
+          "Patzcuaro",
+          "Zirahuen"
+        ],
+        "failed_times_s": [
+          9.037254,
+          2.661202,
+          6.439147,
+          6.707431
+        ]
+      }
+    },
+    "wave_s5_o4_paired_ratio_median": 12.67936015079237,
+    "wave_s5_o4_paired_ratio_iqr": [
+      10.98104923516663,
+      14.445157091567875
+    ],
+    "poisson_s5_paired_gain_median": 17726.943149813713,
+    "poisson_s5_ratio_of_medians": 20387.838266510895,
+    "poisson_s5_o2_cpu_amg_med_s": 0.8609315,
+    "poisson_s5_o2_cuda_amg_med_s": 0.9073125,
+    "biharmonic_summary": {
+      "direct_operator_14_o4": {
+        "s1_rel_l2_med": 0.0389332556996837,
+        "s5_rel_l2_med": 0.0031920452929997,
+        "s5_rmse_med": 0.748616516143118,
+        "s5_time_med": 0.2845,
+        "slope_med": 1.3628770294003543
+      },
+      "direct_operator_15_reaction_o4": {
+        "s1_rel_l2_med": 0.0386357800255388,
+        "s5_rel_l2_med": 0.0031676559686133,
+        "s5_rmse_med": 0.7486165113382256,
+        "s5_time_med": 0.2845,
+        "slope_med": 1.3628770163262787
+      },
+      "coupled_bvp_o2": {
+        "s1_rel_l2_med": 0.0001462651661852,
+        "s5_rel_l2_med": 2.588671841115106e-06,
+        "s5_rmse_med": 1.3288837593808442e-06,
+        "s5_time_med": 0.948969,
+        "slope_med": 2.2751468888297692
+      },
+      "coupled_bvp_o4": {
+        "s1_rel_l2_med": 6.150708923106472e-07,
+        "s5_rel_l2_med": 1.589182221977524e-10,
+        "s5_rmse_med": 8.157999835826979e-11,
+        "s5_time_med": 1.22086,
+        "slope_med": 4.380054483753204
+      }
+    },
+    "listing1": {
+      "o2_rmse": 0.0019067858650140658,
+      "o4_rmse": 4.3312837940987974e-05,
+      "ratio": 44.023572586307694
+    },
+    "listing2_patzcuaro_s2": {
+      "num_nodes": 1694,
+      "tol_1e-9": {
+        "iters": 14,
+        "rmse": 1.2814261388970147e-07,
+        "rel_l2": 1.0358348365664002e-08
+      },
+      "tol_1e-10": {
+        "iters": 15,
+        "rmse": 1.281422535472744e-07,
+        "rel_l2": 1.0358319237552147e-08
+      }
+    },
+    "listing3_patzcuaro_s2_bih_rel_l2": 0.026172488314208684
+  }
+}

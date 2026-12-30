@@ -1,0 +1,13 @@
+case_id,lake,mode,h,inside_regions,preserve_boundary,save_fig,total_nodes,n_outer_flag1,n_hole_flag2,n_hole_labels,n_r1_interior,opt_time_s,leak_outside_main,leak_inside_holes,median_nn_h
+Zirahuen_regular_med,Zirahuen,regular,0.006,False,False,False,14537,810,0,0,13727,0.0295,0,0,0.006
+Zirahuen_natural_med,Zirahuen,natural,0.006,False,False,False,13700,791,0,0,12909,0.5916,0,0,0.00566
+Patzcuaro_regular_med,Patzcuaro,regular,0.005,False,False,False,12475,912,255,255,11308,0.0791,0,0,0.005
+Patzcuaro_natural_med,Patzcuaro,natural,0.005,False,False,False,11540,876,252,252,10412,0.8719,0,0,0.004716
+Patzcuaro_natural_fine,Patzcuaro,natural,0.003,False,False,False,31192,1426,252,252,29514,1.7337,0,0,0.00284
+Patzcuaro_regular_xlarge,Patzcuaro,regular,0.0018,False,False,False,90379,2466,365,365,87548,0.2069,0,0,0.0018
+Patzcuaro_natural_inside,Patzcuaro,natural,0.006,True,False,False,8296,1080,0,0,7169,0.8261,0,0,0.005593
+Ness_regular_med,Ness,regular,0.004,False,False,False,3286,699,0,0,2587,0.0178,0,0,0.004
+Ness_natural_med,Ness,natural,0.004,False,False,False,2912,677,0,0,2235,0.2009,0,0,0.003657
+Huron_natural_med,Huron,natural,0.006,False,False,False,11146,889,340,340,9917,0.5393,0,0,0.005633
+Titicaca_natural_preserve,Titicaca,natural,0.005,False,True,False,10583,281,282,282,10020,0.638,0,0,0.004761
+Patzcuaro_regular_saveFig,Patzcuaro,regular,0.003,False,False,True,33256,1484,256,256,31516,1.0645,0,0,0.003
