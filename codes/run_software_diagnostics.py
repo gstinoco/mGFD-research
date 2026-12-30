@@ -1,19 +1,28 @@
 """
-codes.run_software_diagnostics - Targeted Diagnostics for mGFD Software Paper
+codes.run_software_diagnostics - Targeted Round-2 Diagnostics for mGFD Software Paper
 
 Overview:
-    Collects the verification diagnostics requested by the pre-submission review
-    and writes ``results/metrics/study_software_diagnostics.json``:
+    Collects the verification diagnostics requested by Round-2 pre-submission
+    review and writes ``results/metrics/study_software_diagnostics.json``:
       1. Mixed-boundary O(h^4) fallback replacement diagnostics (Catemaco and
          Balkhash Scale 5) plus 20-lake worst-case and fallback censuses.
-      2. Controlled RTX 4060 GPU checks: CUDA Graph ON vs OFF (Poisson, Heat,
-         Wave), wave matched-tolerance checks (1e-9, 1e-10, 1e-11), coarsest
-         AMG sizes, and peak CuPy pool allocations.
-      3. Regular Patzcuaro (h=0.005) hole-flag reload, Biharmonic 14-term star
-         expansion, and polygon-centroid triangulation check.
-      4. Reconciled manifest/Table 5/Table 6/Biharmonic/Listing 1-3 summaries.
+      2. Three-path RTX 4060 GPU comparison on Patzcuaro S5 O4:
+         CUDA Graph replay (``graph``) vs identical RawKernels eager
+         (``raw_eager``) vs eager CuPy (``cupy_eager``), including Heat startup
+         vs main replay counts and Wave filter replay counts.
+      3. Matched-tolerance Lake Ness S5 Wave O4 (t in [0, 1]) with true in-solve
+         peak CuPy pool memory and full space-time fieldwise CPU LU vs CUDA diff.
+      4. 25 short-horizon S5 O4 GPU checks recording both in-solve peak and
+         post-solve CuPy pool memory, coarse AMG size, and reduced/orig residuals.
+      5. Live Phase-1 Perturbation O4 paired check on Ness, Patzcuaro, and
+         Titicaca Scale 5 (explaining reduced vs original residual denominators).
+      6. Regular Patzcuaro (h=0.005) island component IDs, Biharmonic selective
+         enlargement (default cap=3e4 vs cap=None), and centroid check.
+      7. Reconciled manifest, conditional Perturbation matched stats, Biharmonic,
+         and Listings 1-3 live checks.
 """
 
+import gc
 import json
 import os
 import sys
@@ -21,6 +30,7 @@ import tempfile
 import time
 from typing import Any, Dict, List
 
+import numba as nb
 import numpy as np
 import pandas as pd
 import shapely
@@ -37,9 +47,8 @@ from mGFD.cloud_generator import generate_cloud_regular  # noqa: E402
 from mGFD.cloud_generator.geometry import create_closed_contour, make_valid_polygon  # noqa: E402
 from mGFD.cloud_generator.io import load_regions  # noqa: E402
 from mGFD.io import load_cloud  # noqa: E402
-from mGFD.spatial import compute_sparse_matrix, ghost as Ghost, normals as Normals  # noqa: E402
-from mGFD.spatial import assembly as Assembly  # noqa: E402
-from mGFD.solvers import amg as amg_mod, _krylov as krylov_mod  # noqa: E402
+from mGFD.solvers import _krylov as krylov_mod, amg as amg_mod  # noqa: E402
+from mGFD.spatial import assembly as Assembly, compute_sparse_matrix, ghost as Ghost, normals as Normals  # noqa: E402
 from mGFD.utils.core_utils import get_valid_triangulation  # noqa: E402
 from metrics import compute_error_metrics  # noqa: E402
 from problems import build_problem  # noqa: E402
@@ -155,45 +164,64 @@ def _mixed_o4_census(manifest: Dict[str, Any], df_master: pd.DataFrame) -> Dict[
 
 
 def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
-    """Run controlled CUDA Graph ON/OFF, wave tolerance, and peak VRAM checks on RTX 4060."""
+    """Run 3-path GPU replay isolation, Ness Wave fieldwise parity, and in-solve VRAM checks."""
     import cupy as cp
 
     if not cp.cuda.is_available():
         return {"cuda_available": False}
 
-    out: Dict[str, Any] = {"cuda_available": True}
+    out: Dict[str, Any] = {
+        "cuda_available": True,
+        "numba_threads": int(nb.get_num_threads()),
+        "warmup_runs": 1,
+        "timed_repeats": 3,
+    }
     patz_s5 = load_cloud(
         os.path.join(_RESEARCH_DIR, manifest["lakes"]["Patzcuaro"]["scales"]["5"]["cloud_csv"])
     )
 
-    # 1. CUDA Graph ON vs OFF (Patzcuaro S5 O4, 1 warm-up + 3 timed repeats)
+    # 1. Three-path GPU execution comparison (Patzcuaro S5 O4, 1 warm-up + 3 synchronized repeats)
     graph_cases = [
         ("Poisson", None),
         ("Heat", (0.0, 0.1)),
         ("Wave", (0.0, 0.1)),
     ]
-    orig_amg_vcycle = amg_mod.NativeAMG._vcycle_gpu
-    orig_bicg_solve = krylov_mod.CUDAKrylovWorkspace.solve_bicgstab
+    orig_amg_init = amg_mod.NativeAMG.__init__
+    orig_bicg_init = krylov_mod.CUDAKrylovWorkspace.__init__
     graph_results: Dict[str, Any] = {}
 
     for prob_name, t_cap in graph_cases:
         prob_res: Dict[str, Any] = {}
-        for mode in ("on", "off"):
+        ref_sol = None
+        for mode in ("graph", "raw_eager", "cupy_eager"):
             times: List[float] = []
             last_info: Dict[str, Any] = {}
-            if mode == "off":
-                def _eager_vcycle(self_a: Any, lvl: int, b: Any) -> Any:
-                    return self_a._vcycle_gpu_eager(lvl, b)
+            max_diff_vs_graph = 0.0
 
-                amg_mod.NativeAMG._vcycle_gpu = _eager_vcycle  # type: ignore[method-assign]
-                saved_bicg_init = krylov_mod.CUDAKrylovWorkspace.__init__
+            if mode == "raw_eager":
+                def _amg_init_raw(self_a: Any, *args: Any, **kwargs: Any) -> None:
+                    kwargs["gpu_vcycle_mode"] = "raw_eager"
+                    orig_amg_init(self_a, *args, **kwargs)
 
-                def _nog_bicg_init(self_k: Any, *args: Any, **kwargs: Any) -> None:
-                    saved_bicg_init(self_k, *args, **kwargs)
-                    self_k._bicg_graph = None
-                    self_k.cuda_graph_captured = False
+                def _bicg_init_raw(self_k: Any, *args: Any, **kwargs: Any) -> None:
+                    kwargs["use_cuda_graph"] = False
+                    kwargs["raw_eager"] = True
+                    orig_bicg_init(self_k, *args, **kwargs)
 
-                krylov_mod.CUDAKrylovWorkspace.__init__ = _nog_bicg_init  # type: ignore[method-assign]
+                amg_mod.NativeAMG.__init__ = _amg_init_raw  # type: ignore[method-assign]
+                krylov_mod.CUDAKrylovWorkspace.__init__ = _bicg_init_raw  # type: ignore[method-assign]
+            elif mode == "cupy_eager":
+                def _amg_init_cupy(self_a: Any, *args: Any, **kwargs: Any) -> None:
+                    kwargs["gpu_vcycle_mode"] = "cupy_eager"
+                    orig_amg_init(self_a, *args, **kwargs)
+
+                def _bicg_init_cupy(self_k: Any, *args: Any, **kwargs: Any) -> None:
+                    kwargs["use_cuda_graph"] = False
+                    kwargs["raw_eager"] = False
+                    orig_bicg_init(self_k, *args, **kwargs)
+
+                amg_mod.NativeAMG.__init__ = _amg_init_cupy  # type: ignore[method-assign]
+                krylov_mod.CUDAKrylovWorkspace.__init__ = _bicg_init_cupy  # type: ignore[method-assign]
 
             try:
                 for rep in range(4):  # rep 0 = warm-up
@@ -222,6 +250,10 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
                     elapsed = time.perf_counter() - t0
                     if rep >= 1:
                         times.append(elapsed)
+                    if mode == "graph" and rep == 3:
+                        ref_sol = np.asarray(res.solution, dtype=np.float64).copy()
+                    elif ref_sol is not None and rep == 3:
+                        max_diff_vs_graph = float(np.max(np.abs(np.asarray(res.solution) - ref_sol)))
                     T_arr = (
                         np.linspace(t_span[0], t_span[1], res.solution.shape[1])
                         if (prob.order > 0 and t_span is not None)
@@ -229,21 +261,24 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
                     )
                     u_ex = prob.exact_fn(patz_s5, T_arr)
                     errs = compute_error_metrics(patz_s5, res.neighbors, res.solution, u_ex)
+                    st = res.solver_stats or {}
                     last_info = {
                         "rmse": errs["rmse"],
                         "residual": res.residual,
+                        "reduced_residual": getattr(res, "reduced_residual", None),
                         "iterations": int(res.iterations or 0),
-                        "filter_iterations": int((res.solver_stats or {}).get("filter_iterations", 0)),
-                        "cuda_graph_captured": bool((res.solver_stats or {}).get("cuda_graph_captured", False)),
-                        "cuda_graph_replays": int((res.solver_stats or {}).get("cuda_graph_replays", 0)),
-                        "filter_graph_replays": int((res.solver_stats or {}).get("filter_cuda_graph_replays", 0)),
-                        "max_coarse_size": (res.solver_stats or {}).get("max_coarse_size"),
+                        "filter_iterations": int(st.get("filter_iterations", 0)),
+                        "cuda_graph_captured": bool(st.get("cuda_graph_captured", False)),
+                        "cuda_graph_replays": int(st.get("cuda_graph_replays", 0)),
+                        "startup_cuda_graph_replays": int(st.get("startup_cuda_graph_replays", 0)),
+                        "filter_graph_replays": int(st.get("filter_cuda_graph_replays", 0)),
+                        "max_coarse_size": st.get("max_coarse_size"),
+                        "in_solve_peak_pool_mib": round(float(st.get("cuda_pool_peak_bytes", 0)) / (1024.0 * 1024.0), 2),
+                        "max_diff_vs_graph": max_diff_vs_graph,
                     }
             finally:
-                if mode == "off":
-                    amg_mod.NativeAMG._vcycle_gpu = orig_amg_vcycle  # type: ignore[method-assign]
-                    krylov_mod.CUDAKrylovWorkspace.__init__ = saved_bicg_init  # type: ignore[method-assign]
-                    krylov_mod.CUDAKrylovWorkspace.solve_bicgstab = orig_bicg_solve  # type: ignore[method-assign]
+                amg_mod.NativeAMG.__init__ = orig_amg_init  # type: ignore[method-assign]
+                krylov_mod.CUDAKrylovWorkspace.__init__ = orig_bicg_init  # type: ignore[method-assign]
 
             prob_res[mode] = {
                 "mean_s": float(np.mean(times)),
@@ -251,25 +286,25 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
                 "times_s": times,
                 **last_info,
             }
-        prob_res["speedup_on_vs_off"] = prob_res["off"]["mean_s"] / prob_res["on"]["mean_s"]
+        prob_res["speedup_graph_vs_raw_eager"] = prob_res["raw_eager"]["mean_s"] / prob_res["graph"]["mean_s"]
+        prob_res["speedup_graph_vs_cupy_eager"] = prob_res["cupy_eager"]["mean_s"] / prob_res["graph"]["mean_s"]
         graph_results[prob_name] = prob_res
         print(
-            f"  Graph {prob_name:<8}: ON={prob_res['on']['mean_s']:.3f}+/-{prob_res['on']['std_s']:.3f}s "
-            f"(replays={prob_res['on']['cuda_graph_replays']}, filt={prob_res['on']['filter_graph_replays']}) | "
-            f"OFF={prob_res['off']['mean_s']:.3f}+/-{prob_res['off']['std_s']:.3f}s | "
-            f"ratio={prob_res['speedup_on_vs_off']:.2f}x"
+            f"  3-Path {prob_name:<8}: graph={prob_res['graph']['mean_s']:.3f}s "
+            f"(main={prob_res['graph']['cuda_graph_replays']}, start={prob_res['graph']['startup_cuda_graph_replays']}, filt={prob_res['graph']['filter_graph_replays']}) | "
+            f"raw_eager={prob_res['raw_eager']['mean_s']:.3f}s ({prob_res['speedup_graph_vs_raw_eager']:.2f}x, diff={prob_res['raw_eager']['max_diff_vs_graph']:.2e}) | "
+            f"cupy_eager={prob_res['cupy_eager']['mean_s']:.3f}s ({prob_res['speedup_graph_vs_cupy_eager']:.2f}x)"
         )
-    out["cuda_graph_on_vs_off_patzcuaro_s5_o4"] = graph_results
+    out["gpu_three_path_patzcuaro_s5_o4"] = graph_results
 
-    # 2. Wave matched-tolerance check on Ness S5 (full horizon t in [0, 1.0])
+    # 2. Wave matched-tolerance check on Ness S5 (full horizon t in [0, 1.0]) + fieldwise parity
     ness_s5 = load_cloud(
         os.path.join(_RESEARCH_DIR, manifest["lakes"]["Ness"]["scales"]["5"]["cloud_csv"])
     )
     wave_tol_rows = []
+    cpu_lu_sol = None
     for label, dev, lsolver, tol_v in (
         ("cpu_lu_tol1e-9", "cpu", "spsolve", 1e-9),
-        ("cpu_amg_tol1e-9", "cpu", "amg", 1e-9),
-        ("cpu_amg_tol1e-10", "cpu", "amg", 1e-10),
         ("cuda_amg_tol1e-9", "cuda", "amg", 1e-9),
         ("cuda_amg_tol1e-10", "cuda", "amg", 1e-10),
         ("cuda_amg_tol1e-11", "cuda", "amg", 1e-11),
@@ -277,6 +312,7 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
         cloud = Cloud.from_array(ness_s5)
         prob = build_problem("Wave", cloud)
         if dev == "cuda":
+            cp.get_default_memory_pool().free_all_blocks()
             cp.cuda.Stream.null.synchronize()
         t0 = time.perf_counter()
         solver = Solver(
@@ -297,9 +333,19 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
         if dev == "cuda":
             cp.cuda.Stream.null.synchronize()
         elapsed = time.perf_counter() - t0
-        T_arr = np.linspace(0.0, 1.0, res.solution.shape[1])
+        sol_arr = np.asarray(res.solution, dtype=np.float64)
+        T_arr = np.linspace(0.0, 1.0, sol_arr.shape[1])
         u_ex = prob.exact_fn(ness_s5, T_arr)
-        errs = compute_error_metrics(ness_s5, res.neighbors, res.solution, u_ex)
+        errs = compute_error_metrics(ness_s5, res.neighbors, sol_arr, u_ex)
+        st = res.solver_stats or {}
+        if label == "cpu_lu_tol1e-9":
+            cpu_lu_sol = sol_arr.copy()
+        diff_all_max = diff_all_rel = diff_fin_max = None
+        if cpu_lu_sol is not None and label != "cpu_lu_tol1e-9":
+            d_all = sol_arr - cpu_lu_sol
+            diff_all_max = float(np.max(np.abs(d_all)))
+            diff_all_rel = float(np.linalg.norm(d_all) / max(float(np.linalg.norm(cpu_lu_sol)), 1e-30))
+            diff_fin_max = float(np.max(np.abs(d_all[:, -1])))
         row = {
             "label": label,
             "device": dev,
@@ -307,21 +353,32 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
             "tol": tol_v,
             "time_s": elapsed,
             "t_steps": int(res.t_steps or 0),
+            "sol_history_mib": round(float(sol_arr.nbytes) / (1024.0 * 1024.0), 2),
+            "in_solve_peak_pool_mib": round(float(st.get("cuda_pool_peak_bytes", 0)) / (1024.0 * 1024.0), 2) if dev == "cuda" else None,
+            "in_solve_used_pool_mib": round(float(st.get("cuda_pool_used_bytes", 0)) / (1024.0 * 1024.0), 2) if dev == "cuda" else None,
             "iterations": int(res.iterations or 0),
-            "filter_iterations": int((res.solver_stats or {}).get("filter_iterations", 0)),
+            "filter_iterations": int(st.get("filter_iterations", 0)),
             "rmse_mean_time": errs["rmse"],
             "final_rmse": errs["final_rmse"],
+            "max_abs_diff_vs_cpu_lu": diff_all_max,
+            "rel_l2_diff_vs_cpu_lu": diff_all_rel,
+            "final_max_abs_diff_vs_cpu_lu": diff_fin_max,
             "residual": res.residual,
+            "reduced_residual": getattr(res, "reduced_residual", None),
             "converged": bool(res.converged),
         }
         wave_tol_rows.append(row)
         print(
             f"  Ness S5 Wave {label:<18}: t={elapsed:6.2f}s rmse={errs['rmse']:.3e} "
-            f"final={errs['final_rmse']:.3e} it={row['iterations']} filt_it={row['filter_iterations']}"
+            f"pool_peak={row['in_solve_peak_pool_mib']}MiB diff_lu={diff_all_max}"
         )
+        del solver, res, sol_arr
+        gc.collect()
+        if dev == "cuda":
+            cp.get_default_memory_pool().free_all_blocks()
     out["wave_matched_tol_ness_s5_o4"] = wave_tol_rows
 
-    # 3. Max coarse size & peak CuPy pool bytes across 5 showcase lakes at S5 O4
+    # 3. Max coarse size & in-solve vs post-solve CuPy pool bytes (25 S5 O4 runs)
     vram_rows = []
     pool = cp.get_default_memory_pool()
     for lake in ("Zirahuen", "Patzcuaro", "Huron", "Titicaca", "Ness"):
@@ -330,11 +387,9 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
         )
         for prob_name in ("Poisson", "Poisson_Neumann", "Heat", "Wave", "Perturbation"):
             pool.free_all_blocks()
-            # Reset peak tracking via used snapshot after a clean solve of small horizon
             cloud = Cloud.from_array(p_lk)
             prob = build_problem(prob_name, cloud)
             t_span = (0.0, 0.1) if prob.order > 0 else None
-            # Track peak total_bytes during setup & solve
             solver = Solver(
                 prob.domain,
                 prob.pde,
@@ -351,25 +406,79 @@ def _gpu_graph_and_wave_checks(manifest: Dict[str, Any]) -> Dict[str, Any]:
             )
             res = solver.solve(t_span=t_span) if prob.order > 0 else solver.solve()
             cp.cuda.Stream.null.synchronize()
-            peak_mib = float(pool.total_bytes()) / (1024.0 * 1024.0)
+            st = res.solver_stats or {}
+            post_mib = float(pool.total_bytes()) / (1024.0 * 1024.0)
+            in_peak_mib = float(st.get("cuda_pool_peak_bytes", 0)) / (1024.0 * 1024.0)
             vram_rows.append(
                 {
                     "lake": lake,
                     "problem": prob_name,
                     "num_nodes": int(len(p_lk)),
-                    "max_coarse_size": (res.solver_stats or {}).get("max_coarse_size"),
-                    "pool_total_mib": round(peak_mib, 2),
+                    "max_coarse_size": st.get("max_coarse_size"),
+                    "in_solve_peak_pool_mib": round(in_peak_mib, 2),
+                    "post_solve_pool_mib": round(post_mib, 2),
                     "converged": bool(res.converged),
-                    "graph_captured": bool((res.solver_stats or {}).get("cuda_graph_captured", False)),
+                    "graph_captured": bool(st.get("cuda_graph_captured", False)),
+                    "orig_residual": res.residual,
+                    "reduced_residual": getattr(res, "reduced_residual", None),
                 }
             )
             pool.free_all_blocks()
     out["cuda_coarse_and_vram_s5_o4"] = vram_rows
+
+    # 4. Live Phase-1 Perturbation O4 paired check (Ness, Patzcuaro, Titicaca S5)
+    pert_live = []
+    for lake in ("Ness", "Patzcuaro", "Titicaca"):
+        p_lk = load_cloud(
+            os.path.join(_RESEARCH_DIR, manifest["lakes"][lake]["scales"]["5"]["cloud_csv"])
+        )
+        for dev, lsol in (("cpu", "spsolve"), ("cpu", "amg"), ("cuda", "amg")):
+            cloud = Cloud.from_array(p_lk)
+            prob = build_problem("Perturbation", cloud)
+            if dev == "cuda":
+                cp.cuda.Stream.null.synchronize()
+            t0 = time.perf_counter()
+            res = Solver(
+                prob.domain,
+                prob.pde,
+                device=dev,
+                nvec=25,
+                upwind=True,
+                implicit=True,
+                verbose=False,
+                spatial_order=4,
+                linear_solver=lsol,
+                amg_backend="native",
+                tol=1e-9,
+            ).solve()
+            if dev == "cuda":
+                cp.cuda.Stream.null.synchronize()
+            dt = time.perf_counter() - t0
+            errs = compute_error_metrics(p_lk, res.neighbors, res.solution, prob.exact_fn(p_lk, None))
+            pert_live.append(
+                {
+                    "lake": lake,
+                    "device": dev,
+                    "solver": lsol,
+                    "converged": bool(res.converged),
+                    "iterations": int(res.iterations or 0),
+                    "time_s": round(dt, 4),
+                    "rmse": errs["rmse"],
+                    "orig_residual": res.residual,
+                    "reduced_residual": getattr(res, "reduced_residual", None),
+                }
+            )
+            print(
+                f"  Perturb live {lake:<10} {dev:<4}/{lsol:<7}: ok={res.converged} "
+                f"it={res.iterations} t={dt:.3f}s rmse={errs['rmse']:.3e} "
+                f"orig_res={res.residual:.3e} red_res={res.reduced_residual:.3e}"
+            )
+    out["perturbation_o4_s5_live_check"] = pert_live
     return out
 
 
 def _patzcuaro_regular_postfix_check() -> Dict[str, Any]:
-    """Verify regular Patzcuaro (h=0.005) hole flags, Biharmonic expansion, and centroids."""
+    """Verify regular Patzcuaro (h=0.005) component IDs, Biharmonic cap, and centroids."""
     csv_in = os.path.join(_RESEARCH_DIR, "data", "Patzcuaro", "Patzcuaro_contours.csv")
     with tempfile.TemporaryDirectory() as tmp:
         csv_out = os.path.join(tmp, "Patzcuaro_reg_005.csv")
@@ -385,18 +494,25 @@ def _patzcuaro_regular_postfix_check() -> Dict[str, Any]:
             else []
         )
 
-        # Direct 14-term Biharmonic assembly
+        # Direct 14-term Biharmonic assembly: unguarded vs default selective enlargement (3e4)
         L14 = np.zeros(14, dtype=np.float64)
         L14[9], L14[11], L14[13] = 24.0, 8.0, 24.0
         vec4 = compute_neighbors(p, 25, min_neighbors=20)
-        diag_b: Dict[str, Any] = {}
-        K14 = compute_sparse_matrix(p, vec4, L14, spatial_order=4, diagnostics=diag_b)
         inner = p[:, 2] == 0.0
-        min_nnz = int(np.min(np.diff(K14.indptr)[inner]))
-        u_q = p[:, 0] ** 4 + 2.0
-        bih_err = float(np.max(np.abs((K14 @ u_q)[inner] - 24.0)))
+        u_sin = np.sin(np.pi * p[:, 0]) * np.sin(np.pi * p[:, 1])
+        b_ex = 4.0 * (np.pi**4) * u_sin[inner]
+        bih_caps: Dict[str, Any] = {}
+        for cname, cap in (("none", None), ("cap_3e4", 3e4), ("cap_3e3", 3e3)):
+            d_c: Dict[str, Any] = {}
+            K_c = compute_sparse_matrix(p, vec4, L14, spatial_order=4, diagnostics=d_c, max_scaled_weight=cap)
+            b_num = (K_c @ u_sin)[inner]
+            rel_sin = float(np.linalg.norm(b_num - b_ex) / np.linalg.norm(b_ex))
+            bih_caps[cname] = {
+                "rel_l2_sin": rel_sin,
+                "min_inner_nnz": int(np.min(np.diff(K_c.indptr)[inner])),
+                "diag": d_c,
+            }
 
-        # Triangulation centroid check against input contour polygon
         regions = load_regions(csv_in)
         domain_poly = make_valid_polygon(create_closed_contour(regions[0]))
         for hr in regions[1:]:
@@ -412,95 +528,64 @@ def _patzcuaro_regular_postfix_check() -> Dict[str, Any]:
             "n_flag1_outer": n_f1,
             "n_flag2_hole": n_f2,
             "hole_component_ids": comps_f2,
-            "biharmonic_diag": diag_b,
-            "biharmonic_min_inner_nnz": min_nnz,
-            "biharmonic_max_err_x4": bih_err,
+            "biharmonic_caps": bih_caps,
             "n_triangles": int(len(tris)),
             "n_centroids_outside_basin": out_cnt,
         }
 
 
 def _reconciled_summaries(manifest: Dict[str, Any]) -> Dict[str, Any]:
-    """Recompute manifest medians, Table 5/6 stats, Biharmonic, and Listings 1-3."""
+    """Recompute manifest medians, conditional Table 5/6 stats, Biharmonic, and Listings 1-3."""
     df_m = pd.read_csv(os.path.join(_METRICS_DIR, "benchmark_results.csv"))
-    df_c = pd.read_csv(os.path.join(_METRICS_DIR, "convergence_orders.csv"))
     df_sc = pd.read_csv(os.path.join(_METRICS_DIR, "study_amg_scaling.csv"))
     df_bih = pd.read_csv(os.path.join(_METRICS_DIR, "study_biharmonic.csv"))
 
-    # Manifest medians
-    sc_meds = {}
-    for sc in ("1", "2", "3", "4", "5"):
-        counts = [manifest["lakes"][lk]["scales"][sc]["total_nodes"] for lk in manifest["lakes"]]
-        sc_meds[sc] = float(np.median(counts))
+    sc_meds = {
+        sc: float(np.median([manifest["lakes"][lk]["scales"][sc]["total_nodes"] for lk in manifest["lakes"]]))
+        for sc in ("1", "2", "3", "4", "5")
+    }
 
-    # Table 6 accounting & Perturbation O4 matched-converged comparison
-    sc_nonconv = df_sc[df_sc["converged"] == False][
-        ["lake", "scale", "problem", "spatial_order", "linear_solver", "preconditioner", "device", "iterations", "rmse", "compute_time_s"]
-    ].to_dict(orient="records")
-
-    p_s5_o4 = df_sc[
-        (df_sc["problem"] == "Perturbation") & (df_sc["scale"] == 5) & (df_sc["spatial_order"] == 4)
-    ]
-    t6_pert = {}
-    for lsol, pre, dev in (
-        ("spsolve", "none", "cpu"),
-        ("bicgstab", "ilu", "cpu"),
-        ("amg", "amg", "cpu"),
-        ("amg", "amg", "cuda"),
-    ):
-        sub = p_s5_o4[
-            (p_s5_o4["linear_solver"] == lsol)
-            & (p_s5_o4["preconditioner"] == pre)
-            & (p_s5_o4["device"] == dev)
-        ]
-        ok = sub[sub["converged"] == True]
-        fail = sub[sub["converged"] == False]
-        t6_pert[f"{lsol}_{pre}_{dev}"] = {
-            "converged_count": int(len(ok)),
-            "total": int(len(sub)),
-            "median_time_converged_s": float(ok["compute_time_s"].median()) if len(ok) else None,
-            "median_iter_converged": float(ok["iterations"].median()) if len(ok) else None,
-            "failed_lakes": fail["lake"].tolist(),
-            "failed_times_s": fail["compute_time_s"].tolist(),
+    # Conditional matched-lake Perturbation S5 O4 (Table 5)
+    p5_o4 = df_m[(df_m["problem"] == "Perturbation") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 4)]
+    s_lu = p5_o4[(p5_o4["linear_solver"] == "spsolve") & (p5_o4["converged"] == True)].set_index("lake")
+    pert_t5: Dict[str, Any] = {}
+    for dev in ("cpu", "cuda"):
+        sub_a = p5_o4[(p5_o4["linear_solver"] == "amg") & (p5_o4["device"] == dev)]
+        ok_a = sub_a[sub_a["converged"] == True].set_index("lake")
+        fail_a = sub_a[sub_a["converged"] == False].set_index("lake")
+        common = s_lu.index.intersection(ok_a.index)
+        lu_m = float(s_lu.loc[common, "compute_time_s"].median())
+        amg_m = float(ok_a.loc[common, "compute_time_s"].median())
+        paired = s_lu.loc[common, "compute_time_s"] / ok_a.loc[common, "compute_time_s"]
+        pert_t5[dev] = {
+            "converged": int(len(ok_a)),
+            "total": int(len(sub_a)),
+            "matched_lu_median_s": lu_m,
+            "matched_amg_median_s": amg_m,
+            "ratio_of_medians": lu_m / amg_m,
+            "paired_speedup_median": float(paired.median()),
+            "matched_rmse_median": float(ok_a.loc[common, "rmse"].median()),
+            "failed_lakes": sorted(str(x) for x in fail_a.index.tolist()),
+            "failed_times_s": [float(x) for x in fail_a.sort_index()["compute_time_s"].tolist()],
         }
 
-    # Wave S5 paired ratio
+    # Wave S5 ratio of medians & paired + median RMSE ratio
     w_lu = df_m[(df_m["problem"] == "Wave") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 4) & (df_m["linear_solver"] == "spsolve")].set_index("lake")
     w_cu = df_m[(df_m["problem"] == "Wave") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 4) & (df_m["device"] == "cuda")].set_index("lake")
     paired_w = (w_lu["compute_time_s"] / w_cu["compute_time_s"]).dropna()
 
-    # Biharmonic summary
-    bih_summary = {}
-    for mode in df_bih["mode"].unique():
-        sb = df_bih[df_bih["mode"] == mode]
-        for ord_v in sorted(sb["spatial_order"].unique()):
-            so = sb[sb["spatial_order"] == ord_v]
-            if so.empty:
-                continue
-            s1 = so[so["scale"] == 1]["rel_l2_error"].median()
-            s5 = so[so["scale"] == 5]["rel_l2_error"].median()
-            s5_rmse = so[so["scale"] == 5]["rmse"].median()
-            s5_t = so[so["scale"] == 5]["compute_time_s"].median()
-            slopes = []
-            for lk, g in so.groupby("lake"):
-                gs = g.sort_values("empirical_h", ascending=False)
-                if len(gs) >= 2:
-                    m_sl, _ = np.polyfit(np.log(gs["empirical_h"]), np.log(gs["rel_l2_error"]), 1)
-                    slopes.append(float(m_sl))
-            bih_summary[f"{mode}_o{ord_v}"] = {
-                "s1_rel_l2_med": float(s1),
-                "s5_rel_l2_med": float(s5),
-                "s5_rmse_med": float(s5_rmse),
-                "s5_time_med": float(s5_t),
-                "slope_med": float(np.median(slopes)) if slopes else None,
-            }
+    # Biharmonic coupled ratio of medians (S1 vs S5? O2 vs O4 at S5)
+    b_coup = df_bih[df_bih["mode"] == "coupled_bvp"]
+    bc_o2_s5 = float(b_coup[(b_coup["spatial_order"] == 2) & (b_coup["scale"] == 5)]["rmse"].median())
+    bc_o4_s5 = float(b_coup[(b_coup["spatial_order"] == 4) & (b_coup["scale"] == 5)]["rmse"].median())
 
     # Listings 1-3 live checks
     sq31 = Cloud.unit_square(n=31)
     u_sin = lambda x, y: np.sin(np.pi * x) * np.sin(np.pi * y)
     f_sin = lambda x, y: -2.0 * (np.pi**2) * u_sin(x, y)
-    l1_o2 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, verbose=False).solve().error(u_sin)["rmse"]
-    l1_o4 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=4, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o2_n15 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=15, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o2_n16 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=2, nvec=16, verbose=False).solve().error(u_sin)["rmse"]
+    l1_o4_n25 = Solver(Domain(sq31, Dirichlet(0.0)), PDE.poisson(source=f_sin), spatial_order=4, nvec=25, verbose=False).solve().error(u_sin)["rmse"]
 
     patz_s2_path = os.path.join(_RESEARCH_DIR, manifest["lakes"]["Patzcuaro"]["scales"]["2"]["cloud_csv"])
     p_s2 = Cloud.from_file(patz_s2_path)
@@ -512,39 +597,38 @@ def _reconciled_summaries(manifest: Dict[str, Any]) -> Dict[str, Any]:
     L14 = np.zeros(14, dtype=np.float64)
     L14[9], L14[11], L14[13] = 24.0, 8.0, 24.0
     vec4 = compute_neighbors(p_s2.p, 25, min_neighbors=20)
-    K_bih = compute_sparse_matrix(p_s2.p, vec4, L14, spatial_order=4)
+    d3: Dict[str, Any] = {}
+    K_bih = compute_sparse_matrix(p_s2.p, vec4, L14, spatial_order=4, diagnostics=d3)
     inner = p_s2.p[:, 2] == 0.0
     u_b = u_sin(p_s2.p[:, 0], p_s2.p[:, 1])
     b_ex = 4.0 * (np.pi**4) * u_b[inner]
-    b_num = (K_bih @ u_b)[inner]
-    l3_rel = float(np.linalg.norm(b_num - b_ex) / np.linalg.norm(b_ex))
+    l3_rel = float(np.linalg.norm((K_bih @ u_b)[inner] - b_ex) / np.linalg.norm(b_ex))
 
-    # Poisson paired vs ratio of medians (S5)
-    p_o2 = df_m[(df_m["problem"] == "Poisson") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 2) & (df_m["linear_solver"] == "spsolve")].set_index("lake")["rmse"]
-    p_o4 = df_m[(df_m["problem"] == "Poisson") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 4) & (df_m["linear_solver"] == "spsolve")].set_index("lake")["rmse"]
-
-    # O2 Poisson S5 CPU AMG vs CUDA AMG
-    po2_cpu_amg = df_m[(df_m["problem"] == "Poisson") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 2) & (df_m["linear_solver"] == "amg") & (df_m["device"] == "cpu")]["compute_time_s"].median()
-    po2_gpu_amg = df_m[(df_m["problem"] == "Poisson") & (df_m["scale"] == 5) & (df_m["spatial_order"] == 2) & (df_m["linear_solver"] == "amg") & (df_m["device"] == "cuda")]["compute_time_s"].median()
+    # Scaling non-converged count
+    sc_nonconv_cnt = int((df_sc["converged"] == False).sum())
 
     return {
         "manifest_scale_node_medians": sc_meds,
-        "scaling_non_converged_rows": sc_nonconv,
-        "table6_perturbation_s5_o4": t6_pert,
+        "perturbation_table5_matched_s5_o4": pert_t5,
+        "scaling_non_converged_count": sc_nonconv_cnt,
+        "wave_s5_o4_ratio_of_medians": float(w_lu["compute_time_s"].median() / w_cu["compute_time_s"].median()),
         "wave_s5_o4_paired_ratio_median": float(paired_w.median()),
         "wave_s5_o4_paired_ratio_iqr": [float(paired_w.quantile(0.25)), float(paired_w.quantile(0.75))],
-        "poisson_s5_paired_gain_median": float((p_o2 / p_o4).median()),
-        "poisson_s5_ratio_of_medians": float(p_o2.median() / p_o4.median()),
-        "poisson_s5_o2_cpu_amg_med_s": float(po2_cpu_amg),
-        "poisson_s5_o2_cuda_amg_med_s": float(po2_gpu_amg),
-        "biharmonic_summary": bih_summary,
-        "listing1": {"o2_rmse": float(l1_o2), "o4_rmse": float(l1_o4), "ratio": float(l1_o2 / l1_o4)},
+        "wave_s5_o4_rmse_ratio_med": float(w_cu["rmse"].median() / w_lu["rmse"].median()),
+        "biharmonic_coupled_s5_o2_over_o4_ratio": float(bc_o2_s5 / bc_o4_s5),
+        "listing1": {
+            "o2_nvec15_rmse": float(l1_o2_n15),
+            "o2_nvec16_rmse": float(l1_o2_n16),
+            "o4_nvec25_rmse": float(l1_o4_n25),
+            "ratio_o2_n15_over_o4": float(l1_o2_n15 / l1_o4_n25),
+            "ratio_o2_n16_over_o4": float(l1_o2_n16 / l1_o4_n25),
+        },
         "listing2_patzcuaro_s2": {
             "num_nodes": int(len(p_s2.p)),
-            "tol_1e-9": {"iters": int(l2_1e9.iterations or 0), "rmse": float(l2_1e9.error(u_exp)["rmse"]), "rel_l2": float(l2_1e9.error(u_exp)["rel_l2"])},
-            "tol_1e-10": {"iters": int(l2_1e10.iterations or 0), "rmse": float(l2_1e10.error(u_exp)["rmse"]), "rel_l2": float(l2_1e10.error(u_exp)["rel_l2"])},
+            "tol_1e-9": {"iters": int(l2_1e9.iterations or 0), "rmse": float(l2_1e9.error(u_exp)["rmse"]), "rel_l2": float(l2_1e9.error(u_exp)["rel_l2"]), "orig_res": l2_1e9.residual, "red_res": l2_1e9.reduced_residual},
+            "tol_1e-10": {"iters": int(l2_1e10.iterations or 0), "rmse": float(l2_1e10.error(u_exp)["rmse"]), "rel_l2": float(l2_1e10.error(u_exp)["rel_l2"]), "orig_res": l2_1e10.residual, "red_res": l2_1e10.reduced_residual},
         },
-        "listing3_patzcuaro_s2_bih_rel_l2": l3_rel,
+        "listing3_patzcuaro_s2_bih": {"rel_l2": l3_rel, "diag": d3},
     }
 
 
@@ -553,19 +637,22 @@ def main() -> None:
         manifest = json.load(f)
     df_master = pd.read_csv(os.path.join(_METRICS_DIR, "benchmark_results.csv"))
 
-    print("[1/4] Mixed-boundary O4 fallback diagnostics (Catemaco & Balkhash + 20-lake census)...")
+    print("[1/4] Mixed-boundary O4 fallback diagnostics...")
     cat_o4 = _mixed_poisson_o4_causal("Catemaco", manifest)
     bal_o4 = _mixed_poisson_o4_causal("Balkhash", manifest)
     census_o4 = _mixed_o4_census(manifest, df_master)
-    print(f"  Catemaco O4: fb={cat_o4['n_fallback']} orig={cat_o4['original']['rmse']:.3e} no_fb={cat_o4['exact_rhs_all_fallbacks']['rmse']:.3e}")
-    print(f"  Balkhash O4: fb={bal_o4['n_fallback']} orig={bal_o4['original']['rmse']:.3e} no_fb={bal_o4['exact_rhs_all_fallbacks']['rmse']:.3e}")
 
-    print("[2/4] Controlled RTX 4060 GPU checks...")
+    print("[2/4] RTX 4060 three-path GPU, Ness Wave fieldwise parity, VRAM, and Perturbation live checks...")
     gpu_checks = _gpu_graph_and_wave_checks(manifest)
 
     print("[3/4] Regular Patzcuaro (h=0.005) post-fix check...")
     patz_reg = _patzcuaro_regular_postfix_check()
-    print(f"  Patzcuaro reg: N={patz_reg['num_nodes']} f1={patz_reg['n_flag1_outer']} f2={patz_reg['n_flag2_hole']} expanded={patz_reg['biharmonic_diag']['expanded_nodes']} out_centroids={patz_reg['n_centroids_outside_basin']}")
+    print(
+        f"  Patzcuaro reg: N={patz_reg['num_nodes']} ids={patz_reg['hole_component_ids']} "
+        f"bih_none={patz_reg['biharmonic_caps']['none']['rel_l2_sin']:.4f} "
+        f"bih_3e4={patz_reg['biharmonic_caps']['cap_3e4']['rel_l2_sin']:.4f} "
+        f"out_centroids={patz_reg['n_centroids_outside_basin']}"
+    )
 
     print("[4/4] Reconciled summaries and Listings 1-3...")
     summaries = _reconciled_summaries(manifest)
@@ -581,7 +668,7 @@ def main() -> None:
     out_path = os.path.join(_METRICS_DIR, "study_software_diagnostics.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved software diagnostics -> {out_path}")
+    print(f"Saved Round-2 software diagnostics -> {out_path}")
 
 
 if __name__ == "__main__":

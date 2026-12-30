@@ -53,12 +53,12 @@ from scipy.spatial import Voronoi, cKDTree
 from scipy.stats.qmc import PoissonDisk
 from shapely.geometry import MultiPolygon, Polygon
 
-from mGFD.cloud_generator.boundary import (
+from .boundary import (
     check_boundary_interior_consistency,
     extract_preserved_boundary,
     generate_boundary_points,
 )
-from mGFD.cloud_generator.geometry import (
+from .geometry import (
     _is_point_in_multipoly_with_holes_jit,
     calculate_cloud_size,
     create_closed_contour,

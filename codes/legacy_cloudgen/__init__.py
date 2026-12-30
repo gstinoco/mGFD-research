@@ -42,11 +42,11 @@ Last Modification:
     December, 2026.
 """
 
-from mGFD.cloud_generator.boundary import extract_preserved_boundary, generate_boundary_points
-from mGFD.cloud_generator.generator import generate_cloud_natural, generate_cloud_regular
-from mGFD.cloud_generator.geometry import calculate_cloud_size
-from mGFD.cloud_generator.reduction import reduce_points_by_region
-from mGFD.cloud_generator.visualization import create_visualization
+from .boundary import extract_preserved_boundary, generate_boundary_points
+from .generator import generate_cloud_natural, generate_cloud_regular
+from .geometry import calculate_cloud_size
+from .reduction import reduce_points_by_region
+from .visualization import create_visualization
 
 __all__ = [
     "generate_cloud_natural",

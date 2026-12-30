@@ -8,6 +8,54 @@
   "perturbation_o4_amg_attempts": 155,
   "perturbation_o4_amg_misses_cpu": 2,
   "perturbation_o4_amg_misses_cuda": 11,
+  "perturbation_s5_o4_matched": {
+    "cpu": {
+      "converged": 18,
+      "total": 20,
+      "matched_lu_median_s": 8.853395789396018,
+      "matched_amg_median_s": 10.71537279849872,
+      "ratio_of_medians": 0.8262331097464407,
+      "paired_speedup_median": 0.8675620218034721,
+      "matched_lu_rmse_median": 1.260120041149035e-06,
+      "matched_amg_rmse_median": 1.2601202734813135e-06,
+      "failed_lakes": [
+        "Huron",
+        "Malawi"
+      ],
+      "failed_times_s": [
+        84.01785206515342,
+        89.10538046900183
+      ]
+    },
+    "cuda": {
+      "converged": 13,
+      "total": 20,
+      "matched_lu_median_s": 8.589598596096039,
+      "matched_amg_median_s": 6.34407247393392,
+      "ratio_of_medians": 1.3539565683381423,
+      "paired_speedup_median": 1.3193342039382572,
+      "matched_lu_rmse_median": 1.1779812870593605e-06,
+      "matched_amg_rmse_median": 1.177978508411596e-06,
+      "failed_lakes": [
+        "Erie",
+        "Huron",
+        "Ladoga",
+        "Malawi",
+        "Metztitl\u00e1n",
+        "Poopo",
+        "Zirahuen"
+      ],
+      "failed_times_s": [
+        5.262810571119189,
+        5.254101219121367,
+        5.436869024997577,
+        9.433930659899488,
+        5.336796439951286,
+        5.165628132177517,
+        9.17736601899378
+      ]
+    }
+  },
   "config": {
     "showcase_lakes": [
       "Zirahuen",
@@ -203,14 +251,14 @@
     "data/Zirahuen/5/Zirahuen_cloud.csv": "fc7ce1e0af5b49017470dce4de68ca469a5cb68ff3af1d0b7c9e189d3130003a"
   },
   "metrics_sha256": {
-    "benchmark_results.csv": "7d1c4b9560c490cbc2f18d790b26d0495c5d416629038b26de961f39da08bb21",
-    "benchmark_summary_by_problem.csv": "fba0150071436a2244348a074370358f04f4552f1ccc77e83aaeecf20d3c9af0",
-    "convergence_orders.csv": "11318396203b9a447a26bf7d601e798a5d8ca26bb9c99b8e601545987839dab5",
+    "benchmark_results.csv": "641246d8b401f4ed52e513ea394517903a4654e89a2954b32bb7374377ded590",
+    "benchmark_summary_by_problem.csv": "1d012f1c2a0f034203bdba8c2f229495d3c1db825484b9939796824a54da157f",
+    "convergence_orders.csv": "ecf73e66047c117bfca1d3a305ab5444b69ba9a18629faca4f41a66db43533b9",
     "perturbation_corrected_o2.csv": "3bc5eef0c63d7bfd24e8e962261d71b4ef815922c6daf3493cfdec2a3d6b8321",
     "perturbation_corrected_o4.csv": "f48f492727e54b40290af26b67e89e46118c6880f1d6eb7a74a2dc8baed86c34",
     "perturbation_scaling_corrected.csv": "e69251ffedf47651a547524dcc2ee7abc9a4cf612a18016309fe5d5b4130fd63",
     "study_adaptivity.csv": "f01d8b94d71d84854ca9236d79c33541dd21b28fda0b5d8d1eff7a7eb6e038b6",
-    "study_amg_scaling.csv": "960a55c8b68b40e05b8935038bb4cbb5c435ff47d94a7146c4c71ffb359c57e5",
+    "study_amg_scaling.csv": "aec2648e6343910dc220caa53cab62c3215996cd35cfcbce54135708a74dc547",
     "study_biharmonic.csv": "eb7cd66d2b3f150c32e1f810b12e258da59baaf9a0eece834aa73e38c44d2c42",
     "study_cloudgen_benchmark.csv": "ee3ffa0b32f2f2b9b72c6f5166997af827e861250d26496bfa33dcc20525f663"
   }

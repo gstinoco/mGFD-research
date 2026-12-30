@@ -110,6 +110,14 @@ def _configure_style() -> None:
     )
 
 
+def _filter_converged(df: pd.DataFrame) -> pd.DataFrame:
+    """Return rows with status=='ok' and converged==True (when present)."""
+    mask = df["status"] == "ok"
+    if "converged" in df.columns:
+        mask = mask & (df["converged"].astype(str).str.lower() == "true")
+    return df[mask].copy()
+
+
 def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
     """
     Plot 3x3 log-log RMSE vs h convergence across all 9 PDEs.
@@ -125,12 +133,13 @@ def plot_convergence_grid(df: pd.DataFrame, fig_dir: str) -> None:
     fig_dir : str
         Destination directory where ``fig1_convergence_o2_vs_o4.png`` is saved.
     """
-    # 1. Filter valid CPU runs and define plot series
-    ok = df[(df["status"] == "ok") & (df["device"] == "cpu")].copy()
+    # 1. Filter valid converged CPU runs and define plot series
+    ok = _filter_converged(df)
+    ok = ok[ok["device"] == "cpu"].copy()
     pdes = list(_SHORT_PDE.keys())
     cfgs = [
-        ("o2_spsolve", "O(h^2)", _PALETTE["o2"], "s", "--"),
-        ("o4_spsolve", "O(h^4)", _PALETTE["o4"], "^", "-"),
+        ("o2_spsolve", "O2", _PALETTE["o2"], "s", "--"),
+        ("o4_spsolve", "O4", _PALETTE["o4"], "^", "-"),
     ]
 
     # 2. Aggregate per-scale medians and render 3x3 convergence panels
@@ -195,7 +204,8 @@ def plot_accuracy_gain_heatmap(df: pd.DataFrame, fig_dir: str) -> None:
         Destination directory where ``fig2_accuracy_gain_heatmap.png`` is saved.
     """
     # 1. Extract finest-scale RMSE pivots and compute log10 ratios
-    cpu_ok = df[(df["status"] == "ok") & (df["device"] == "cpu")]
+    cpu_ok = _filter_converged(df)
+    cpu_ok = cpu_ok[cpu_ok["device"] == "cpu"]
     finest_scale = int(cpu_ok["scale"].max())
     ok = cpu_ok[cpu_ok["scale"] == finest_scale].copy()
     b2 = ok[ok["config_id"] == "o2_spsolve"].pivot(index="lake", columns="problem", values="rmse")
@@ -423,7 +433,7 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
         return
 
     df = pd.read_csv(csv_path)
-    ok = df[df["status"] == "ok"].copy()
+    ok = _filter_converged(df)
     ok["t_step_s"] = ok["compute_time_s"] / (ok["t_steps"] - 1).clip(lower=1)
     pdes = ["Poisson", "Poisson_Neumann", "Perturbation", "Heat", "Wave"]
 
@@ -470,7 +480,7 @@ def plot_amg_scaling(metrics_dir: str, fig_dir: str) -> None:
             if r_idx == 0:
                 ax.set_title(_SHORT_PDE.get(prob, prob), fontweight="bold")
             if c_idx == 0:
-                ax.set_ylabel(f"O(h^{order}) Time / step or solve (s)")
+                ax.set_ylabel(f"O{order} Time / step or solve (s)")
             if r_idx == 1:
                 ax.set_xlabel("Nodes N (Scales 1-5)")
             if r_idx == 0 and c_idx == 0:
@@ -500,8 +510,8 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
     fig_dir : str
         Destination directory where ``fig6_cpu_vs_cuda_speedup.png`` is saved.
     """
-    # 1. Select finest-scale runs and initialize subplots
-    all_ok = df[df["status"] == "ok"]
+    # 1. Select finest-scale converged runs and initialize subplots
+    all_ok = _filter_converged(df)
     finest_scale = int(all_ok["scale"].max())
     ok = all_ok[all_ok["scale"] == finest_scale].copy()
     pdes = list(_SHORT_PDE.keys())
@@ -510,7 +520,7 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
     x_pos = np.arange(len(pdes))
     width = 0.36
 
-    # 2. Compute median speedups and draw grouped bar charts
+    # 2. Compute matched-lake median speedups and draw grouped bar charts
     for ax, (order, base_cfg, amg_cfg) in zip(
         axes,
         [
@@ -520,51 +530,56 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
     ):
         sp_cpu_amg: List[float] = []
         sp_cuda_amg: List[float] = []
+        n_cpu_ok: List[int] = []
+        n_cuda_ok: List[int] = []
         for prob in pdes:
-            t_base = float(
-                ok[
-                    (ok["problem"] == prob)
-                    & (ok["config_id"] == base_cfg)
-                    & (ok["device"] == "cpu")
-                ]["compute_time_s"].median()
-            )
-            t_camg = float(
-                ok[
-                    (ok["problem"] == prob) & (ok["config_id"] == amg_cfg) & (ok["device"] == "cpu")
-                ]["compute_time_s"].median()
-            )
-            t_gamg = float(
-                ok[
-                    (ok["problem"] == prob)
-                    & (ok["config_id"] == amg_cfg)
-                    & (ok["device"] == "cuda")
-                ]["compute_time_s"].median()
-            )
-            sp_cpu_amg.append(
-                t_base / t_camg
-                if (np.isfinite(t_base) and np.isfinite(t_camg) and t_camg > 0)
-                else 0.0
-            )
-            sp_cuda_amg.append(
-                t_base / t_gamg
-                if (np.isfinite(t_base) and np.isfinite(t_gamg) and t_gamg > 0)
-                else 0.0
-            )
+            s_base = ok[
+                (ok["problem"] == prob)
+                & (ok["config_id"] == base_cfg)
+                & (ok["device"] == "cpu")
+            ].set_index("lake")["compute_time_s"]
+            s_camg = ok[
+                (ok["problem"] == prob)
+                & (ok["config_id"] == amg_cfg)
+                & (ok["device"] == "cpu")
+            ].set_index("lake")["compute_time_s"]
+            s_gamg = ok[
+                (ok["problem"] == prob)
+                & (ok["config_id"] == amg_cfg)
+                & (ok["device"] == "cuda")
+            ].set_index("lake")["compute_time_s"]
 
-        ax.bar(
+            m_cpu = s_base.index.intersection(s_camg.index)
+            m_cuda = s_base.index.intersection(s_gamg.index)
+            n_cpu_ok.append(len(m_cpu))
+            n_cuda_ok.append(len(m_cuda))
+            t_b_c = float(s_base.loc[m_cpu].median()) if len(m_cpu) else np.nan
+            t_c = float(s_camg.loc[m_cpu].median()) if len(m_cpu) else np.nan
+            t_b_g = float(s_base.loc[m_cuda].median()) if len(m_cuda) else np.nan
+            t_g = float(s_gamg.loc[m_cuda].median()) if len(m_cuda) else np.nan
+            sp_cpu_amg.append(t_b_c / t_c if (np.isfinite(t_b_c) and np.isfinite(t_c) and t_c > 0) else 0.0)
+            sp_cuda_amg.append(t_b_g / t_g if (np.isfinite(t_b_g) and np.isfinite(t_g) and t_g > 0) else 0.0)
+
+        bars_c = ax.bar(
             x_pos - width / 2,
             sp_cpu_amg,
             width=width,
             color=_PALETTE["cpu_amg"],
             label="CPU NativeAMG",
         )
-        ax.bar(
+        bars_g = ax.bar(
             x_pos + width / 2,
             sp_cuda_amg,
             width=width,
             color=_PALETTE["cuda_amg"],
             label="CUDA NativeAMG",
         )
+        for bc, nc in zip(bars_c, n_cpu_ok):
+            if nc < 20:
+                ax.text(bc.get_x() + bc.get_width() / 2, bc.get_height() + 0.12, f"{nc}/20", ha="center", va="bottom", fontsize=6.5, color="#333333")
+        for bg, ng in zip(bars_g, n_cuda_ok):
+            if ng < 20:
+                ax.text(bg.get_x() + bg.get_width() / 2, bg.get_height() + 0.12, f"{ng}/20", ha="center", va="bottom", fontsize=6.5, color="#333333")
         ax.axhline(
             1.0, color="#333333", linestyle="--", linewidth=1.2, label="CPU spsolve baseline (1.0x)"
         )
@@ -572,7 +587,8 @@ def plot_scale4_runtime_speedup(df: pd.DataFrame, fig_dir: str) -> None:
         ax.set_xticklabels([_SHORT_PDE[p] for p in pdes], rotation=28, ha="right", fontsize=8.5)
         ax.set_ylabel("Speedup vs CPU spsolve (higher is faster)")
         ax.set_title(
-            f"Scale {finest_scale} Speedup across 20 Lakes - O(h^{order}) mGFD", fontweight="bold"
+            f"Scale {finest_scale} Speedup (matched converged lakes) - O{order} mGFD",
+            fontweight="bold",
         )
         ax.legend(frameon=False, loc="best")
 

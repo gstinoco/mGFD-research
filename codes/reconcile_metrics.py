@@ -141,6 +141,31 @@ def reconcile() -> Dict[str, Any]:
     misses_cpu = int(((p_o4_amg["device"] == "cpu") & (p_o4_amg["converged"] == False)).sum())
     misses_cuda = int(((p_o4_amg["device"] == "cuda") & (p_o4_amg["converged"] == False)).sum())
 
+    # Conditional matched-lake Perturbation S5 O4 statistics (converged lakes only)
+    p_s5_o4_all = df_merged[(df_merged["problem"] == "Perturbation") & (df_merged["scale"] == 5) & (df_merged["spatial_order"] == 4)]
+    s_lu = p_s5_o4_all[(p_s5_o4_all["linear_solver"] == "spsolve") & (p_s5_o4_all["converged"] == True)].set_index("lake")
+    pert_matched: Dict[str, Any] = {}
+    for dev in ("cpu", "cuda"):
+        sub_a = p_s5_o4_all[(p_s5_o4_all["linear_solver"] == "amg") & (p_s5_o4_all["device"] == dev)]
+        ok_a = sub_a[sub_a["converged"] == True].set_index("lake")
+        fail_a = sub_a[sub_a["converged"] == False].set_index("lake")
+        common = s_lu.index.intersection(ok_a.index)
+        lu_med_t = float(s_lu.loc[common, "compute_time_s"].median())
+        amg_med_t = float(ok_a.loc[common, "compute_time_s"].median())
+        paired = s_lu.loc[common, "compute_time_s"] / ok_a.loc[common, "compute_time_s"]
+        pert_matched[dev] = {
+            "converged": int(len(ok_a)),
+            "total": int(len(sub_a)),
+            "matched_lu_median_s": lu_med_t,
+            "matched_amg_median_s": amg_med_t,
+            "ratio_of_medians": lu_med_t / amg_med_t,
+            "paired_speedup_median": float(paired.median()),
+            "matched_lu_rmse_median": float(s_lu.loc[common, "rmse"].median()),
+            "matched_amg_rmse_median": float(ok_a.loc[common, "rmse"].median()),
+            "failed_lakes": sorted(str(x) for x in fail_a.index.tolist()),
+            "failed_times_s": [float(x) for x in fail_a.sort_index()["compute_time_s"].tolist()],
+        }
+
     summary = {
         "benchmark_rows": int(len(df_merged)),
         "scaling_rows": int(len(df_sc_merged)),
@@ -151,6 +176,7 @@ def reconcile() -> Dict[str, Any]:
         "perturbation_o4_amg_attempts": int(len(p_o4_amg)),
         "perturbation_o4_amg_misses_cpu": misses_cpu,
         "perturbation_o4_amg_misses_cuda": misses_cuda,
+        "perturbation_s5_o4_matched": pert_matched,
         "config": cfg,
         "manifest_sha256": _sha256_file(manifest_path),
         "n_clouds_hashed": len(cloud_checksums),

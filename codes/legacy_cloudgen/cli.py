@@ -44,9 +44,9 @@ import sys
 
 import numpy as np
 
-from mGFD.cloud_generator.generator import generate_cloud_natural, generate_cloud_regular
-from mGFD.cloud_generator.reduction import reduce_points_by_region
-from mGFD.cloud_generator.visualization import create_visualization
+from .generator import generate_cloud_natural, generate_cloud_regular
+from .reduction import reduce_points_by_region
+from .visualization import create_visualization
 
 logger = logging.getLogger(__name__)
 

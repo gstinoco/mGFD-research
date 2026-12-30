@@ -41,7 +41,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
 
-from mGFD.cloud_generator.geometry import calculate_dynamic_boundary_refinement
+from .geometry import calculate_dynamic_boundary_refinement
 
 
 def classify_nodes(

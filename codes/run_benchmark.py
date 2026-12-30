@@ -67,6 +67,7 @@ for _p in (_SRC_DIR, _CODES_DIR):
         sys.path.insert(0, _p)
 
 from metrics import compute_convergence_order, compute_error_metrics  # noqa: E402
+import mGFD  # noqa: E402
 from mGFD import Cloud, Solver  # noqa: E402
 from mGFD.io import load_cloud  # noqa: E402
 from mGFD.viz import plot_stationary, plot_transient  # noqa: E402
@@ -75,23 +76,43 @@ from problems import build_problem  # noqa: E402
 logger = logging.getLogger(__name__)
 
 
-def _problem_fingerprint(prob: Any, cfl_target: float, tol_val: float) -> str:
+def _sha256_file(path: str) -> str:
+    """Return the hex SHA-256 digest of a file."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _problem_fingerprint(
+    prob: Any,
+    cfl_target: float,
+    tol_val: float,
+    cloud_sha256: str = "",
+    bcfg: Optional[Dict[str, Any]] = None,
+) -> str:
     """
-    Compute a short SHA-256 fingerprint over PDE operator and solver settings.
+    Compute a short SHA-256 fingerprint over PDE operator, cloud, config, and package version.
     """
     op_vals = np.asarray(prob.pde.operator, dtype=np.float64).ravel().tolist()
-    payload = json.dumps(
-        {
-            "problem": prob.name if hasattr(prob, "name") else "",
-            "order": int(prob.order),
-            "operator": op_vals,
-            "upwind": bool(prob.upwind),
-            "t_span": list(prob.t_span) if prob.t_span is not None else None,
-            "cfl": float(cfl_target),
-            "tol": float(tol_val),
-        },
-        sort_keys=True,
-    )
+    payload_dict: Dict[str, Any] = {
+        "problem": prob.name if hasattr(prob, "name") else "",
+        "order": int(prob.order),
+        "operator": op_vals,
+        "upwind": bool(prob.upwind),
+        "t_span": list(prob.t_span) if prob.t_span is not None else None,
+        "cfl": float(cfl_target),
+        "tol": float(tol_val),
+        "cloud_sha256": str(cloud_sha256),
+        "amg_backend": "native",
+        "mgfd_version": str(getattr(mGFD, "__version__", "unknown")),
+    }
+    if bcfg is not None:
+        payload_dict["spatial_order"] = int(bcfg.get("spatial_order", 0))
+        payload_dict["nvec"] = int(bcfg.get("nvec", 0))
+        payload_dict["linear_solver"] = str(bcfg.get("linear_solver", ""))
+    payload = json.dumps(payload_dict, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:12]
 
 
@@ -124,11 +145,23 @@ def _compile_summaries(results_df: pd.DataFrame, metrics_dir: str) -> None:
         Directory where ``benchmark_summary_by_problem.csv`` and
         ``convergence_orders.csv`` are written.
     """
-    # 1. Filter successful runs and aggregate problem summaries
+    # 1. Filter successful and converged runs and aggregate problem summaries
     if results_df.empty:
         return
 
-    ok_df = results_df[results_df["status"] == "ok"].copy()
+    status_ok = results_df["status"] == "ok"
+    if "converged" in results_df.columns:
+        conv_ok = results_df["converged"].astype(str).str.lower() == "true"
+    else:
+        conv_ok = pd.Series(True, index=results_df.index)
+
+    n_total_df = (
+        results_df[status_ok]
+        .groupby(["problem", "config_id", "spatial_order", "linear_solver", "device", "scale"])
+        .agg(n_total=("lake", "nunique"))
+        .reset_index()
+    )
+    ok_df = results_df[status_ok & conv_ok].copy()
     if ok_df.empty:
         return
 
@@ -145,6 +178,12 @@ def _compile_summaries(results_df: pd.DataFrame, metrics_dir: str) -> None:
         )
         .reset_index()
     )
+    grouped = grouped.merge(
+        n_total_df,
+        on=["problem", "config_id", "spatial_order", "linear_solver", "device", "scale"],
+        how="left",
+    )
+    grouped["n_converged"] = grouped["n_lakes"]
     grouped.to_csv(os.path.join(metrics_dir, "benchmark_summary_by_problem.csv"), index=False)
 
     # 2. Compute per-lake empirical convergence orders
@@ -314,6 +353,7 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
     # 2. Evaluate all pending scales and solver configurations
     for scale, sc_info in scales_info:
         cloud_path = os.path.join(_RESEARCH_DIR, sc_info["cloud_csv"])
+        cloud_sha = _sha256_file(cloud_path)
         p = load_cloud(cloud_path)
         h_emp = float(sc_info["empirical_h"])
 
@@ -321,11 +361,9 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
             cfg_id = bcfg["id"]
             cloud = Cloud.from_array(p)
             prob = build_problem(prob_name, cloud)
-            fp = _problem_fingerprint(prob, cfl_target, tol_val)
-            key = (prob_name, lake, scale, cfg_id, device)
-            if key in done_keys and (
-                (prob_name, lake, scale, cfg_id, device, fp) in done_keys
-            ):
+            fp = _problem_fingerprint(prob, cfl_target, tol_val, cloud_sha256=cloud_sha, bcfg=bcfg)
+            full_key = (prob_name, lake, str(scale), cfg_id, device, fp)
+            if full_key in done_keys:
                 continue
 
             try:
@@ -380,6 +418,11 @@ def _run_lake_problem_batch(task: Dict[str, Any]) -> Tuple[str, str, str, List[D
                         ),
                         "residual": (
                             float(result.residual) if result.residual is not None else np.nan
+                        ),
+                        "reduced_residual": (
+                            float(result.reduced_residual)
+                            if getattr(result, "reduced_residual", None) is not None
+                            else np.nan
                         ),
                         "problem_fingerprint": fp,
                         "dt": float(result.dt) if result.dt is not None else np.nan,
@@ -525,16 +568,17 @@ def run_benchmark(
         prev_df = pd.read_csv(master_csv)
         existing_rows = prev_df.to_dict(orient="records")
         for r in existing_rows:
-            if r.get("status") == "ok" and pd.notna(r.get("problem_fingerprint")):
-                base_key = (
+            fp_val = r.get("problem_fingerprint")
+            if r.get("status") == "ok" and pd.notna(fp_val) and str(fp_val).strip() != "":
+                full_key = (
                     str(r["problem"]),
                     str(r["lake"]),
                     str(r["scale"]),
                     str(r["config_id"]),
                     str(r["device"]),
+                    str(fp_val).strip(),
                 )
-                done_keys.add(base_key)
-                done_keys.add((*base_key, str(r["problem_fingerprint"])))
+                done_keys.add(full_key)
 
     # 2. Resolve active filters and build CPU/CUDA task queues
     cuda_ok = _has_cuda()
@@ -559,6 +603,17 @@ def run_benchmark(
 
     cpu_tasks: List[Dict[str, Any]] = []
     cuda_tasks: List[Dict[str, Any]] = []
+    fp_cache: Dict[Tuple[str, str, str, str], str] = {}
+
+    def _expected_fp(prob_name_k: str, lake_k: str, sc_k: str, sc_info_k: Dict[str, Any], bcfg_k: Dict[str, Any]) -> str:
+        ck = (prob_name_k, lake_k, str(sc_k), bcfg_k["id"])
+        if ck not in fp_cache:
+            cpath = os.path.join(_RESEARCH_DIR, sc_info_k["cloud_csv"])
+            csha = _sha256_file(cpath)
+            p_tmp = load_cloud(cpath)
+            prob_tmp = build_problem(prob_name_k, Cloud.from_array(p_tmp))
+            fp_cache[ck] = _problem_fingerprint(prob_tmp, cfl_target, tol_val, cloud_sha256=csha, bcfg=bcfg_k)
+        return fp_cache[ck]
 
     for prob_name in problems:
         for lake in lakes:
@@ -582,8 +637,16 @@ def run_benchmark(
             }
             if cpu_cfgs:
                 needed = any(
-                    (prob_name, lake, s, c["id"], "cpu") not in done_keys
-                    for s, _ in scales_info
+                    (
+                        prob_name,
+                        lake,
+                        str(s),
+                        c["id"],
+                        "cpu",
+                        _expected_fp(prob_name, lake, s, s_info, c),
+                    )
+                    not in done_keys
+                    for s, s_info in scales_info
                     for c in cpu_cfgs
                 )
                 if needed:
@@ -595,8 +658,16 @@ def run_benchmark(
                     else [(s, info) for s, info in scales_info if s in cuda_all_sc]
                 )
                 needed = any(
-                    (prob_name, lake, s, c["id"], "cuda") not in done_keys
-                    for s, _ in cuda_scales
+                    (
+                        prob_name,
+                        lake,
+                        str(s),
+                        c["id"],
+                        "cuda",
+                        _expected_fp(prob_name, lake, s, s_info, c),
+                    )
+                    not in done_keys
+                    for s, s_info in cuda_scales
                     for c in cuda_cfgs
                 )
                 if needed and cuda_scales:
@@ -609,8 +680,18 @@ def run_benchmark(
                         }
                     )
 
-    # 3. Execute CPU worker pool and sequential CUDA lane with checkpointing
+    # 3. Execute CPU worker pool and sequential CUDA lane with deduplicated checkpointing
     rows: List[Dict[str, Any]] = list(existing_rows)
+    row_index_by_key: Dict[Tuple[str, str, str, str, str], int] = {
+        (
+            str(r["problem"]),
+            str(r["lake"]),
+            str(r["scale"]),
+            str(r["config_id"]),
+            str(r["device"]),
+        ): idx
+        for idx, r in enumerate(rows)
+    }
     t_all = time.perf_counter()
     total_tasks = len(cpu_tasks) + len(cuda_tasks)
     done_tasks = 0
@@ -623,23 +704,24 @@ def run_benchmark(
 
     def _collect(prob_name: str, lake: str, dev: str, new_rows: List[Dict[str, Any]]) -> None:
         """
-        Append completed batch rows, checkpoint the master CSV, and log progress.
-
-        Parameters
-        ----------
-        prob_name : str
-            Canonical benchmark problem name for the finished batch.
-        lake : str
-            Lake name for the finished batch.
-        dev : str
-            Execution device identifier (``'cpu'`` or ``'cuda'``).
-        new_rows : list of dict
-            Metric rows produced by the completed batch.
+        Insert or replace completed batch rows by 5-tuple identity and checkpoint CSV.
         """
         nonlocal done_tasks
         done_tasks += 1
         if new_rows:
-            rows.extend(new_rows)
+            for nr in new_rows:
+                bk = (
+                    str(nr["problem"]),
+                    str(nr["lake"]),
+                    str(nr["scale"]),
+                    str(nr["config_id"]),
+                    str(nr["device"]),
+                )
+                if bk in row_index_by_key:
+                    rows[row_index_by_key[bk]] = nr
+                else:
+                    row_index_by_key[bk] = len(rows)
+                    rows.append(nr)
             tmp_csv = master_csv + ".tmp"
             pd.DataFrame(rows).to_csv(tmp_csv, index=False)
             os.replace(tmp_csv, master_csv)

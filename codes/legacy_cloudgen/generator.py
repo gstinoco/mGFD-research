@@ -43,19 +43,19 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import shapely
 
-from mGFD.cloud_generator.classification import classify_nodes
-from mGFD.cloud_generator.geometry import (
+from .classification import classify_nodes
+from .geometry import (
     calculate_cloud_size,
     create_closed_contour,
     filter_points_outside_holes,
     make_valid_polygon,
 )
-from mGFD.cloud_generator.io import export_to_csv, load_regions
-from mGFD.cloud_generator.sampling import (
+from .io import export_to_csv, load_regions
+from .sampling import (
     generate_interior_regions_clouds,
     generate_region_cloud_with_holes,
 )
-from mGFD.cloud_generator.visualization import create_visualization
+from .visualization import create_visualization
 
 
 def _append_region_nodes(
