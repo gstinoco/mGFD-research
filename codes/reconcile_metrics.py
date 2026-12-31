@@ -179,7 +179,8 @@ def reconcile() -> Dict[str, Any]:
         "perturbation_s5_o4_matched": pert_matched,
         "area_rmse_normalization": {
             "primary_reported_metric": (
-                "rmse (unweighted nodal RMSE; basis of Table 5 and analytical figures)"
+                "rmse (unweighted nodal RMSE; basis of Table 5 and the RMSE plots; "
+                "Figure 5(a) direct Biharmonic operator reports relative L2 error)"
             ),
             "archived_csv_area_rmse_status": "historical",
             "archived_csv_area_rmse_formula": (

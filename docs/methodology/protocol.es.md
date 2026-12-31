@@ -84,7 +84,7 @@ $$\text{Area-RMSE}_{\text{historical}} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2
 
 $$L_\infty = \max_{1 \le i \le m} |e_i|, \qquad \text{Rel. } L_2 = \frac{\|\mathbf{u}_{\text{ap}} - \mathbf{u}_{\text{ex}}\|_2}{\|\mathbf{u}_{\text{ex}}\|_2}.$$
 
-El RMSE nodal sin ponderar (`rmse`) es la métrica principal reportada en la Tabla 5 y en todas las figuras. La versión actual de `codes/metrics.py` calcula `Area-RMSE_norm` con pesos heurísticos de anillos vecinos solapados $a_i$ (normalizados por $\sum_i a_i$ para conservar exactitud en errores constantes, sin suponer solape uniforme cerca de fronteras). Las columnas archivadas `area_rmse`, `median_area_rmse`, `finest_area_rmse` y `order_area_rmse` son registros históricos calculados con `Area-RMSE_historical` (`1 / m`), que introduce un factor $\sqrt{(\sum_i a_i)/m}$ y suma aproximadamente $+1$ a `order_area_rmse` en nubes planas cuasiuniformes.
+El RMSE nodal sin ponderar (`rmse`) es la métrica principal reportada en la Tabla 5 y en las gráficas de RMSE (las gráficas del operador biarmónico directo reportan error $L_2$ relativo). La versión actual de `codes/metrics.py` calcula `Area-RMSE_norm` con pesos heurísticos de anillos vecinos solapados $a_i$ (normalizados por $\sum_i a_i$ para conservar exactitud en errores constantes, sin suponer solape uniforme cerca de fronteras). Las columnas archivadas `area_rmse`, `median_area_rmse`, `finest_area_rmse` y `order_area_rmse` son registros históricos calculados con `Area-RMSE_historical` (`1 / m`), que introduce un factor $\sqrt{(\sum_i a_i)/m}$ y suma aproximadamente $+1$ a `order_area_rmse` en nubes planas cuasiuniformes.
 
 En corridas estacionarias, `final_rmse` coincide con `rmse`.
 

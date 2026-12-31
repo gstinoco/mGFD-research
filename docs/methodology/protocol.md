@@ -84,7 +84,7 @@ $$\text{Area-RMSE}_{\text{historical}} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2
 
 $$L_\infty = \max_{1 \le i \le m} |e_i|, \qquad \text{Rel. } L_2 = \frac{\|\mathbf{u}_{\text{ap}} - \mathbf{u}_{\text{ex}}\|_2}{\|\mathbf{u}_{\text{ex}}\|_2}.$$
 
-Unweighted nodal `rmse` is the primary reported metric across Table 5 and all figures. Current `codes/metrics.py` computes `Area-RMSE_norm` using heuristic overlapping neighbor-ring weights $a_i$ (normalized by $\sum_i a_i$ for constant-error consistency, without claiming constant overlap near boundaries). The archived CSV columns `area_rmse`, `median_area_rmse`, `finest_area_rmse`, and `order_area_rmse` are historical records computed with `Area-RMSE_historical` (`1 / m`), which differs by $\sqrt{(\sum_i a_i)/m}$ and adds roughly $+1$ to `order_area_rmse` on quasi-uniform planar clouds.
+Unweighted nodal `rmse` is the primary reported metric across Table 5 and the RMSE plots (direct Biharmonic operator plots report relative $L_2$ error). Current `codes/metrics.py` computes `Area-RMSE_norm` using heuristic overlapping neighbor-ring weights $a_i$ (normalized by $\sum_i a_i$ for constant-error consistency, without claiming constant overlap near boundaries). The archived CSV columns `area_rmse`, `median_area_rmse`, `finest_area_rmse`, and `order_area_rmse` are historical records computed with `Area-RMSE_historical` (`1 / m`), which differs by $\sqrt{(\sum_i a_i)/m}$ and adds roughly $+1$ to `order_area_rmse` on quasi-uniform planar clouds.
 
 For stationary runs, `final_rmse` equals `rmse`.
 
