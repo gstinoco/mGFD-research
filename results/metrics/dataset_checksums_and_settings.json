@@ -251,15 +251,15 @@
     "data/Zirahuen/5/Zirahuen_cloud.csv": "fc7ce1e0af5b49017470dce4de68ca469a5cb68ff3af1d0b7c9e189d3130003a"
   },
   "metrics_sha256": {
-    "benchmark_results.csv": "a005e7f3e8e68cc751f71effb473be8d5ed36b5efe67657080310d7b82995951",
-    "benchmark_summary_by_problem.csv": "df499a710aa6628fb7c59a8324e09c838bed4aaf6160176bb0b319461a6c8d38",
-    "convergence_orders.csv": "c72529955be2a7c7c2e6ee7e29395ceb4057034f4165b17b36b96a101be8749a",
+    "benchmark_results.csv": "c5e61db0cbf37774c65affa4b3f1896e6e95ddc7232370ffa4d5563e63091a05",
+    "benchmark_summary_by_problem.csv": "7d06de5b7e956f6849eff831d9c5c5816426f40aeb0a688b35a2a9d607daed70",
+    "convergence_orders.csv": "a4fee715c0be087fe9ca231a47fdadf6980be0b51bac0ab2a5c4fa711ec98095",
     "perturbation_corrected_o2.csv": "3bc5eef0c63d7bfd24e8e962261d71b4ef815922c6daf3493cfdec2a3d6b8321",
     "perturbation_corrected_o4.csv": "f48f492727e54b40290af26b67e89e46118c6880f1d6eb7a74a2dc8baed86c34",
     "perturbation_scaling_corrected.csv": "e69251ffedf47651a547524dcc2ee7abc9a4cf612a18016309fe5d5b4130fd63",
     "study_adaptivity.csv": "34aa58c2623b62b76bc587691c1215c68d1418f59a480223f126e9de24569c79",
-    "study_amg_scaling.csv": "07d4596561fb2e730feda8a47268b9ceabfbda1c2d927445830b764e58321e72",
-    "study_biharmonic.csv": "35afd1e765706e3f50a9115bd62c8eba7b1a3fd73dde7eba0def69f970c41f80",
+    "study_amg_scaling.csv": "6afc065fccee5b7371ccc732c33b76e03e0b5c0d2b7e3dc8e6873893e9cf0c58",
+    "study_biharmonic.csv": "62bd46e8acadc2353079d963cd92ce34494c9217b3ba4d26f2cc9e198f62a558",
     "study_cloudgen_benchmark.csv": "c7369503784a012a1819e6d5559ae3ae8d34c651442a85b1db92ccf6b71645f8"
   }
 }

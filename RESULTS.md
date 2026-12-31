@@ -73,7 +73,7 @@ At Scale 5 (20-lake median `O(h^4)` compute time, with median RMSE ratio `1.0000
   <sub><em>Fig 3a. Scale 5 median wall-clock speedup from mGFD v0.13.2 to v0.13.3 across all 20 lakes and 9 PDE families at fourth order with matched numerical accuracy.</em></sub>
 </div>
 
-In controlled 12-case `CloudGenerator` benchmarks across five lakes (`Zirahuen`, `Patzcuaro`, `Ness`, `Huron`, `Titicaca`), total cloud generation time drops from `152.85 s` to `5.58 s` (27.4x faster overall): 22x to 183x faster on natural Poisson-disk clouds (cutting 31k-node `Patzcuaro` from `49.91 s` to `1.68 s`) and 1.8x to 3.9x faster on regular clouds with `0.0e+00` coordinate and classification difference across all 153,933 nodes.
+In the archived `v0.13.3` 12-case `CloudGenerator` benchmark snapshot across five lakes (`Zirahuen`, `Patzcuaro`, `Ness`, `Huron`, `Titicaca`), total cloud generation time dropped from `152.85 s` to `5.58 s` (27.4x faster overall): 22x to 183x faster on natural Poisson-disk clouds (cutting 31k-node `Patzcuaro` from `49.91 s` to `1.68 s`) and 1.8x to 3.9x faster on regular clouds with `0.0e+00` coordinate and classification difference across all 153,933 nodes. *(Historical archive note: the current paired isolated benchmark in [study_cloudgen_benchmark.csv](results/metrics/study_cloudgen_benchmark.csv) records `153.9217 s` vs `5.2929 s`, `29.1x` overall in a single post-warm-up 16-thread observation.)*
 
 ### 1.3 Accuracy Comparison (`v0.13.1` vs `v0.13.2`)
 
@@ -113,7 +113,9 @@ Because $F_3(\lambda) = 1 + (\tau_f \lambda)^3 / (1 - \tau_f \lambda)^3 = 1 - O(
 
 ## 2. Focused Scientific Studies (1,180 Runs on 5 Representative Lakes)
 
-### 2.1 Study 1: Fourth-Order Biharmonic Operators and Coupled BVP (100 Runs, Scales 1–5)
+### 2.1 Study 1: Fourth-Order Biharmonic Operators and Coupled BVP (100 Records, Scales 1–5; Historical `v0.13.3` Table)
+
+> **Historical archive note:** The table below preserves the earlier `v0.13.3` snapshot (prior to CSR zero-elimination and weight-growth diagnostics). The active table in [study_biharmonic.csv](results/metrics/study_biharmonic.csv) records Scale 5 medians of `3.115e-03` (14-term direct), `3.091e-03` (15-term direct), and `1.001e-10` (coupled `O4` RMSE, `p = 4.27`, `2.53 s`), with both Poisson stages converged in all 50 coupled records (direct operator rows leave convergence blank).
 
 Using $u(x, y) = \sin(\pi x)\sin(\pi y)$, `run_studies.py` evaluates direct 14-term ($\nabla^4 u = 4\pi^4 u$) and 15-term ($\nabla^4 u + 3u$) operator assembly alongside the coupled simply-supported Biharmonic BVP ($\nabla^2 v = f$, $\nabla^2 u = v$) across all five scales on the five representative lakes ([study_biharmonic.csv](results/metrics/study_biharmonic.csv)).
 
@@ -151,7 +153,9 @@ On `Patzcuaro`, fourth-order adaptive refinement (`N = 1,051` at Level 3, `N = 1
 
 To profile solver crossover across all five representative geometries (Zirahuen, Patzcuaro, Huron, Titicaca, and Ness), [study_amg_scaling.csv](results/metrics/study_amg_scaling.csv) compares CPU `spsolve`, CPU `Krylov + ILU`, CPU `NativeAMG`, and CUDA `NativeAMG` across Scales 1 through 5 on five PDEs at both `O(h^2)` and `O(h^4)` (`1,000 / 1,000 ok`). At Scale 5, transient horizons use $t \in [0, 0.1]$ identically across all four solvers; Figure 7 plots amortized time per step (`compute_time_s / t_steps`) so scaling slopes remain directly comparable across scales.
 
-#### Scale 5 Median Runtime and Speedup vs CPU `spsolve` (`O(h^4)`, 5 Representative Lakes, $N_{\text{med}} = 36{,}702$)
+#### Historical Scale 5 Scaling Table (Archived `v0.13.3` Snapshot, Pre-`-2D` Reconciliation, $N_{\text{med}} = 36{,}702$)
+
+> **Historical archive note:** The `Perturbation` row below (`3.259 s`) preserves the pre-reconciliation snapshot. In the active reconciled [study_amg_scaling.csv](results/metrics/study_amg_scaling.csv) (`-2D` operator convention), Scale 5 `O4` `Perturbation` medians over converged runs are `6.324 s` (CPU `spsolve`, `5/5`), `6.166 s` (CPU `BiCGSTAB+ILU`, `3` it, `5/5`), `9.049 s` (CPU `NativeAMG`, `471` it, `5/5`), and `8.373 s` (CUDA `NativeAMG`, `3,861` it, `1/5`, Titicaca only).
 
 | PDE Family | CPU `spsolve` | CPU `Krylov+ILU` | CPU `NativeAMG` | CUDA `NativeAMG` | Best Speedup vs `spsolve` |
 | :--- | :---: | :---: | :---: | :---: | :---: |

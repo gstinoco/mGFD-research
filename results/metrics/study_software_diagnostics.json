@@ -1243,7 +1243,9 @@
         "iters": 1,
         "orig_res": 2.291509956465338e-14,
         "red_res": 2.9497016175871134e-15
-      }
+      },
+      "n_active_dirichlet": 137,
+      "n_active_mixed": 277
     },
     "listing2_patzcuaro_s2": {
       "num_nodes": 1694,

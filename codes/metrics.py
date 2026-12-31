@@ -48,7 +48,9 @@ def compute_local_areas(p: np.ndarray, vec: np.ndarray) -> np.ndarray:
     Compute local polygon area weights around each cloud node.
 
     Each node's valid neighbor indices are sorted angularly around the node before
-    applying the shoelace polygon area formula.
+    applying the shoelace polygon area formula. These local neighbor-ring polygons
+    approximate the area-weighted ``L_2`` measure around scattered nodes (up to a
+    constant overlap factor that cancels once normalized by ``sum(area)``).
 
     Parameters
     ----------
@@ -112,9 +114,12 @@ def compute_error_metrics(
     area = compute_local_areas(p, vec)
 
     # 2. Compute stationary error metrics for 1D fields
+    total_area = float(np.sum(area))
     if ap.ndim == 1:
         rmse = float(np.sqrt(np.mean(diff**2)))
-        area_rmse = float(np.sqrt(np.mean((diff**2) * area)))
+        area_rmse = (
+            float(np.sqrt(np.sum((diff**2) * area) / total_area)) if total_area > 0.0 else 0.0
+        )
         max_abs = float(np.max(np.abs(diff)))
         ex_norm = float(np.linalg.norm(ex))
         rel_l2 = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0
@@ -128,7 +133,11 @@ def compute_error_metrics(
 
     # 3. Compute time-averaged and final-step error metrics for transient fields
     per_step_rmse = np.sqrt(np.mean(diff**2, axis=0))
-    per_step_area_rmse = np.sqrt(np.mean((diff**2) * area[:, None], axis=0))
+    per_step_area_rmse = (
+        np.sqrt(np.sum((diff**2) * area[:, None], axis=0) / total_area)
+        if total_area > 0.0
+        else np.zeros(diff.shape[1], dtype=np.float64)
+    )
     ex_norm = float(np.linalg.norm(ex))
     rel_l2 = float(np.linalg.norm(diff) / ex_norm) if ex_norm > 0.0 else 0.0
 

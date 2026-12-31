@@ -235,7 +235,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     "compute_time_s": round(t_op, 6),
                     "converged_w": "",
                     "converged_u": "",
-                    "converged": True,
+                    "converged": "",
                 }
             )
             rows.append(
@@ -255,7 +255,7 @@ def run_biharmonic_study(verbose: bool = True) -> pd.DataFrame:
                     "compute_time_s": round(t_op, 6),
                     "converged_w": "",
                     "converged_u": "",
-                    "converged": True,
+                    "converged": "",
                 }
             )
 

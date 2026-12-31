@@ -725,6 +725,8 @@ def _reconciled_summaries(manifest: Dict[str, Any]) -> Dict[str, Any]:
         "ness_s1_csr_reduction": {
             "num_nodes": int(len(p_n1.p)),
             "n_interior": int(np.sum(p_n1.p[:, 2] == 0.0)),
+            "n_active_dirichlet": int(np.sum(p_n1.p[:, 2] == 0.0)),
+            "n_active_mixed": int(np.sum(prob_nm.domain.classify_boundary_nodes()[0] != 1)),
             "dirichlet_amg": {"iters": int(ness_dir_amg.iterations or 0), "orig_res": ness_dir_amg.residual, "red_res": ness_dir_amg.reduced_residual},
             "dirichlet_lu": {"orig_res": ness_dir_lu.residual, "red_res": ness_dir_lu.reduced_residual},
             "mixed_amg": {"iters": int(ness_mix_amg.iterations or 0), "orig_res": ness_mix_amg.residual, "red_res": ness_mix_amg.reduced_residual},
