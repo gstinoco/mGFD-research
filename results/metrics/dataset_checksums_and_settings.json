@@ -56,6 +56,18 @@
       ]
     }
   },
+  "area_rmse_normalization": {
+    "primary_reported_metric": "rmse (unweighted nodal RMSE; basis of Table 5 and analytical figures)",
+    "archived_csv_area_rmse_status": "historical",
+    "archived_csv_area_rmse_formula": "sqrt((1 / N) * sum_i A_i * e_i^2) (time-averaged over slices for transient runs; scales by sqrt(sum(A_i) / N) relative to normalized RMS, adding roughly +1 to order_area_rmse)",
+    "current_code_area_rmse_formula": "sqrt(sum_i (A_i * e_i^2) / sum_i A_i) in codes/metrics.py (heuristic overlapping neighbor-ring weights)",
+    "affected_archived_columns": [
+      "area_rmse",
+      "median_area_rmse",
+      "finest_area_rmse",
+      "order_area_rmse"
+    ]
+  },
   "config": {
     "showcase_lakes": [
       "Zirahuen",
@@ -251,14 +263,14 @@
     "data/Zirahuen/5/Zirahuen_cloud.csv": "fc7ce1e0af5b49017470dce4de68ca469a5cb68ff3af1d0b7c9e189d3130003a"
   },
   "metrics_sha256": {
-    "benchmark_results.csv": "c5e61db0cbf37774c65affa4b3f1896e6e95ddc7232370ffa4d5563e63091a05",
-    "benchmark_summary_by_problem.csv": "7d06de5b7e956f6849eff831d9c5c5816426f40aeb0a688b35a2a9d607daed70",
-    "convergence_orders.csv": "a4fee715c0be087fe9ca231a47fdadf6980be0b51bac0ab2a5c4fa711ec98095",
+    "benchmark_results.csv": "9be273259eb12c2f4ba4084ae3c8548e7404e36b81f06b9dfd16737d42bec2c9",
+    "benchmark_summary_by_problem.csv": "de6fa6966c30aaf8828920759e5858990c4f97b4908205cfb70c3567feb57834",
+    "convergence_orders.csv": "4c4a39f854813a5c1b46140e22a93e6082d64ffaccaf3f91775166ba2db33034",
     "perturbation_corrected_o2.csv": "3bc5eef0c63d7bfd24e8e962261d71b4ef815922c6daf3493cfdec2a3d6b8321",
     "perturbation_corrected_o4.csv": "f48f492727e54b40290af26b67e89e46118c6880f1d6eb7a74a2dc8baed86c34",
     "perturbation_scaling_corrected.csv": "e69251ffedf47651a547524dcc2ee7abc9a4cf612a18016309fe5d5b4130fd63",
     "study_adaptivity.csv": "34aa58c2623b62b76bc587691c1215c68d1418f59a480223f126e9de24569c79",
-    "study_amg_scaling.csv": "6afc065fccee5b7371ccc732c33b76e03e0b5c0d2b7e3dc8e6873893e9cf0c58",
+    "study_amg_scaling.csv": "a2fbab38e1552b4f4f81184db0f6c3508be8345aae619bc3599fa3d8a0e507ae",
     "study_biharmonic.csv": "62bd46e8acadc2353079d963cd92ce34494c9217b3ba4d26f2cc9e198f62a558",
     "study_cloudgen_benchmark.csv": "c7369503784a012a1819e6d5559ae3ae8d34c651442a85b1db92ccf6b71645f8"
   }

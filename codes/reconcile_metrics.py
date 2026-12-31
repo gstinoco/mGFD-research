@@ -177,6 +177,27 @@ def reconcile() -> Dict[str, Any]:
         "perturbation_o4_amg_misses_cpu": misses_cpu,
         "perturbation_o4_amg_misses_cuda": misses_cuda,
         "perturbation_s5_o4_matched": pert_matched,
+        "area_rmse_normalization": {
+            "primary_reported_metric": (
+                "rmse (unweighted nodal RMSE; basis of Table 5 and analytical figures)"
+            ),
+            "archived_csv_area_rmse_status": "historical",
+            "archived_csv_area_rmse_formula": (
+                "sqrt((1 / N) * sum_i A_i * e_i^2) (time-averaged over slices for transient "
+                "runs; scales by sqrt(sum(A_i) / N) relative to normalized RMS, adding roughly "
+                "+1 to order_area_rmse)"
+            ),
+            "current_code_area_rmse_formula": (
+                "sqrt(sum_i (A_i * e_i^2) / sum_i A_i) in codes/metrics.py "
+                "(heuristic overlapping neighbor-ring weights)"
+            ),
+            "affected_archived_columns": [
+                "area_rmse",
+                "median_area_rmse",
+                "finest_area_rmse",
+                "order_area_rmse",
+            ],
+        },
         "config": cfg,
         "manifest_sha256": _sha256_file(manifest_path),
         "n_clouds_hashed": len(cloud_checksums),

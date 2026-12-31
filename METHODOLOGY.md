@@ -70,7 +70,7 @@ $$\Gamma_0 = F(p_i) - \sum_{j=1}^{n_i} \Gamma_j.$$
   <sub><em>Fig 2. Local star neighborhood selected around a central node.</em></sub>
 </div>
 
-For the linear system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ to admit a consistent solution, the $5 \times n_i$ matrix $M$ must have full row rank 5. Geometrically, this means the neighbor nodes cannot be collinear and cannot all lie on a single quadratic curve (circle, ellipse, parabola, hyperbola, or pair of lines) passing through $p_i$. Choosing $n_i > 5$ (typically $n_i = 16$ at second order) makes the system underdetermined and provides angular redundancy on irregular point clouds.
+For the linear system $M \boldsymbol{\Gamma} = \boldsymbol{\beta}$ to admit an exact solution, the target vector must be compatible with the column space of $M$ ($\boldsymbol{\beta} \in \operatorname{col}(M)$). Full row rank 5 is sufficient for any quadratic operator, but specific compatible targets remain exact at lower rank (for example, an eight-point coordinate cross has zero $xy$ moment row and rank 4, yet still reproduces the Laplacian target on $x^2 + y^2$). Choosing $n_i > 5$ (typically $n_i = 16$ at second order) makes the system underdetermined and provides angular redundancy on irregular point clouds.
 
 ## 2. Dimensionless Row Scaling and Moore-Penrose Pseudoinverse
 
@@ -84,7 +84,7 @@ Because $\hat{M} \boldsymbol{\Gamma} = \hat{\boldsymbol{\beta}}$ is underdetermi
 
 $$\boldsymbol{\Gamma} = \hat{M}^+ \hat{\boldsymbol{\beta}} = \arg\min_{\hat{M}\boldsymbol{\Gamma} = \hat{\boldsymbol{\beta}}} \|\boldsymbol{\Gamma}\|_2.$$
 
-This direct, parameter-free formulation requires no user-tuned shape parameters, keeps stencil assembly fast, and reproduces quadratic polynomials (at `spatial_order=2`) and quartic polynomials (at `spatial_order=4`) to machine precision across general elliptic, parabolic, hyperbolic, and mixed-derivative operators.
+This direct, parameter-free formulation requires no user-tuned shape parameters, keeps stencil assembly fast, and reproduces quadratic polynomials (at `spatial_order=2`) and quartic polynomials (on rows that remain at degree 4 with compatible moments) to machine precision across general elliptic, parabolic, hyperbolic, and mixed-derivative operators.
 
 ## 3. Fourth-Order Spatial Stencils ($`O(h^4)`$) and Biharmonic Operators
 
@@ -102,7 +102,7 @@ To preserve fourth-order convergence in the interior without risking spectral bl
 
 $$\Lambda_i = \frac{1}{|\Gamma_0|} \sum_{j=1}^{n_i} |\Gamma_j|.$$
 
-A row stays at order 4 only when $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$ (or $\Lambda_i \le 1.5$ near Neumann boundaries to prevent Schur-complement feedback). If a boundary-adjacent star violates this condition, the solver drops that single row to a 9-monomial cubic stencil ($`O(h^3)`$) and, if needed, to the second-order $`O(h^2)`$ SVD stencil. Almost every interior star stays fourth order, keeping global accuracy at $\mathcal{O}(h^4)$ with $`\max \operatorname{Re}(\lambda) < 0`$.
+A candidate row stays at order 4 on positive-elliptic operators only when $\Gamma_0 < 0$ and $\Lambda_i \le 6.0$ (or $\Lambda_i \le 1.5$ near non-ghost algebraic Neumann rows). If a candidate violates those checks, the solver drops that row to a 9-monomial cubic stencil and, when no third- or fourth-derivative terms appear, to an unguarded degree-2 SVD fallback so no interior row is dropped. Most interior stars remain at degree 4, though a few final rows near concave boundaries can still exceed the candidate ratio or have nonnegative diagonals after fallback.
 
 ### Direct Fourth-Order Differential Operators
 
@@ -132,7 +132,7 @@ Each ghost row preserves the exact constant nullspace and is verified for physic
 
 $$\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta x_j = n_x, \qquad \sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})} \Delta y_j = n_y, \qquad \Gamma_0^{(\hat{n})} = -\sum_{j=1}^{n_i} \Gamma_j^{(\hat{n})}.$$
 
-When a stationary elliptic problem has purely Neumann boundary conditions ($\Gamma_D = \emptyset$), adding any constant $c \in \mathbb{R}$ to $u$ leaves both $L u$ and $\frac{\partial u}{\partial \hat{n}}$ unchanged. The matrix $K$ therefore has a one-dimensional nullspace spanned by the constant vector $\mathbf{1}$. `mGFD` removes this ambiguity by pinning one reference potential, $u(p_0) = 0$, replacing row 0 with an identity equation so the global system becomes non-singular.
+On a stationary elliptic problem with purely Neumann boundary conditions ($\Gamma_D = \emptyset$), `apply_pure_neumann_gauge` calls `has_constant_nullspace` before pinning $u(p_0) = 0$. Pinning runs only when no nonzero zero-order reaction term removes the constant nullspace and the constant-vector residual $\|K\mathbf{1}\|_\infty$ is negligible; reaction-damped systems such as $\Delta u - u = -1$ stay unpinned. When a pin is applied, `SolverResult` separates the pinned solve status (`converged`) from discrete compatibility (`compatible`, evaluated on the original unpinned residual).
 
 ### Operator-Split Upwinding
 

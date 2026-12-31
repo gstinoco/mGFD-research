@@ -78,9 +78,13 @@ On irregular clouds, node spacing can vary slightly near shorelines or islands. 
 
 Let $e_i = u_{\text{ap},i} - u_{\text{ex},i}$ across all $m$ nodes (interior and boundary):
 
-$$\text{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m e_i^2}, \qquad \text{Area-RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2},$$
+$$\text{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m e_i^2}, \qquad \text{Area-RMSE}_{\text{norm}} = \sqrt{\frac{\sum_{i=1}^m a_i e_i^2}{\sum_{i=1}^m a_i}},$$
+
+$$\text{Area-RMSE}_{\text{historical}} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2},$$
 
 $$L_\infty = \max_{1 \le i \le m} |e_i|, \qquad \text{Rel. } L_2 = \frac{\|\mathbf{u}_{\text{ap}} - \mathbf{u}_{\text{ex}}\|_2}{\|\mathbf{u}_{\text{ex}}\|_2}.$$
+
+Unweighted nodal `rmse` is the primary reported metric across Table 5 and all figures. Current `codes/metrics.py` computes `Area-RMSE_norm` using heuristic overlapping neighbor-ring weights $a_i$ (normalized by $\sum_i a_i$ for constant-error consistency, without claiming constant overlap near boundaries). The archived CSV columns `area_rmse`, `median_area_rmse`, `finest_area_rmse`, and `order_area_rmse` are historical records computed with `Area-RMSE_historical` (`1 / m`), which differs by $\sqrt{(\sum_i a_i)/m}$ and adds roughly $+1$ to `order_area_rmse` on quasi-uniform planar clouds.
 
 For stationary runs, `final_rmse` equals `rmse`.
 
@@ -92,9 +96,9 @@ Let $E_{i,n} = U_{\text{ap}}(p_i, t_n) - U_{\text{ex}}(p_i, t_n)$ over $m$ nodes
 
 $$\text{RMSE} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m E_{i,n}^2}.$$
 
-- `area_rmse`: temporal arithmetic mean of the per-step area-scaled spatial RMSE:
+- `area_rmse`: temporal arithmetic mean of the per-step area-weighted spatial RMSE (normalized by $\sum_i a_i$ in current `codes/metrics.py`; historical archived CSV columns retain the earlier $1 / m$ factor):
 
-$$\text{Area-RMSE} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m a_i E_{i,n}^2}.$$
+$$\text{Area-RMSE}_{\text{norm}} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{\sum_{i=1}^m a_i E_{i,n}^2}{\sum_{i=1}^m a_i}}, \qquad \text{Area-RMSE}_{\text{historical}} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m a_i E_{i,n}^2}.$$
 
 - `final_rmse`: spatial RMSE evaluated strictly at the last time step $t = T$.
 - `max_abs_error`: global space-time infinity norm $\max_{i, n} |E_{i,n}|$.

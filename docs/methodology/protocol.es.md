@@ -78,9 +78,13 @@ En nubes irregulares, la densidad nodal puede variar ligeramente junto a bahías
 
 Sea $e_i = u_{\text{ap},i} - u_{\text{ex},i}$ sobre los $m$ nodos (interiores y frontera):
 
-$$\text{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m e_i^2}, \qquad \text{Area-RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2},$$
+$$\text{RMSE} = \sqrt{\frac{1}{m}\sum_{i=1}^m e_i^2}, \qquad \text{Area-RMSE}_{\text{norm}} = \sqrt{\frac{\sum_{i=1}^m a_i e_i^2}{\sum_{i=1}^m a_i}},$$
+
+$$\text{Area-RMSE}_{\text{historical}} = \sqrt{\frac{1}{m}\sum_{i=1}^m a_i e_i^2},$$
 
 $$L_\infty = \max_{1 \le i \le m} |e_i|, \qquad \text{Rel. } L_2 = \frac{\|\mathbf{u}_{\text{ap}} - \mathbf{u}_{\text{ex}}\|_2}{\|\mathbf{u}_{\text{ex}}\|_2}.$$
+
+El RMSE nodal sin ponderar (`rmse`) es la métrica principal reportada en la Tabla 5 y en todas las figuras. La versión actual de `codes/metrics.py` calcula `Area-RMSE_norm` con pesos heurísticos de anillos vecinos solapados $a_i$ (normalizados por $\sum_i a_i$ para conservar exactitud en errores constantes, sin suponer solape uniforme cerca de fronteras). Las columnas archivadas `area_rmse`, `median_area_rmse`, `finest_area_rmse` y `order_area_rmse` son registros históricos calculados con `Area-RMSE_historical` (`1 / m`), que introduce un factor $\sqrt{(\sum_i a_i)/m}$ y suma aproximadamente $+1$ a `order_area_rmse` en nubes planas cuasiuniformes.
 
 En corridas estacionarias, `final_rmse` coincide con `rmse`.
 
@@ -92,9 +96,9 @@ Sea $E_{i,n} = U_{\text{ap}}(p_i, t_n) - U_{\text{ex}}(p_i, t_n)$ sobre $m$ nodo
 
 $$\text{RMSE} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m E_{i,n}^2}.$$
 
-- `area_rmse`: promedio temporal del RMSE escalado por área local:
+- `area_rmse`: promedio temporal del RMSE espacial ponderado por área local (normalizado por $\sum_i a_i$ en el código actual `codes/metrics.py`; las columnas históricas de los CSV archivados conservan el factor $1 / m$):
 
-$$\text{Area-RMSE} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m a_i E_{i,n}^2}.$$
+$$\text{Area-RMSE}_{\text{norm}} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{\sum_{i=1}^m a_i E_{i,n}^2}{\sum_{i=1}^m a_i}}, \qquad \text{Area-RMSE}_{\text{historical}} = \frac{1}{N_t}\sum_{n=1}^{N_t} \sqrt{\frac{1}{m}\sum_{i=1}^m a_i E_{i,n}^2}.$$
 
 - `final_rmse`: RMSE espacial evaluado exclusivamente en el instante final $t = T$.
 - `max_abs_error`: norma infinito espacio-temporal global $\max_{i, n} |E_{i,n}|$.

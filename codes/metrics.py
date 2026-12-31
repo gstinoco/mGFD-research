@@ -48,9 +48,10 @@ def compute_local_areas(p: np.ndarray, vec: np.ndarray) -> np.ndarray:
     Compute local polygon area weights around each cloud node.
 
     Each node's valid neighbor indices are sorted angularly around the node before
-    applying the shoelace polygon area formula. These local neighbor-ring polygons
-    approximate the area-weighted ``L_2`` measure around scattered nodes (up to a
-    constant overlap factor that cancels once normalized by ``sum(area)``).
+    applying the shoelace polygon area formula. These overlapping neighbor-ring
+    polygons provide heuristic local area weights around scattered nodes; normalizing
+    by ``sum(area)`` makes constant errors exact (without claiming constant overlap
+    near boundaries).
 
     Parameters
     ----------
@@ -88,7 +89,9 @@ def compute_error_metrics(
     """
     Compute unweighted RMSE, area-weighted RMSE, ``L_inf``, and relative ``L_2`` errors.
 
-    Supports both 1D stationary fields and 2D transient solution arrays.
+    Supports both 1D stationary fields and 2D transient solution arrays. The current
+    implementation normalizes ``area_rmse`` by ``sum(area)``; historical archived CSVs
+    in ``results/metrics/`` retain the earlier ``1 / N`` normalization.
 
     Parameters
     ----------
